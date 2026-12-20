@@ -29,6 +29,7 @@ header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-conte
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{background:var(--panel2);color:var(--ink);border:1px solid transparent;border-radius:9px;padding:7px 11px;font:inherit;font-size:13.5px;cursor:pointer}
 .chip.on{background:var(--ac);color:#04202f;font-weight:650}
+.tabs2 .chip{display:flex;flex-direction:column;align-items:flex-start;text-align:left;line-height:1.25;min-width:96px}.tabs2 .chip .sub{font-size:11.5px;opacity:.8;font-weight:400}
 .chip.sp{border-color:var(--ac2)}
 .chip:disabled{opacity:.45;cursor:default}
 .tgt{display:flex;flex-wrap:wrap;gap:8px}
@@ -180,6 +181,7 @@ details>summary{margin-bottom:8px}
     <div class="tgt" id="tgtList"></div>
     <div class="note" id="tgtNote"></div>
   </div>
+  <div class="card hide" id="ctlTabs"><h3>Controls for</h3><div class="chips tabs2" id="ctlTabList"></div><div class="note" id="ctlTabNote"></div></div>
   <div id="meterWrap"><canvas id="meter"></canvas><span id="meterLbl"></span></div>
   <div class="card">
     <div class="row" style="justify-content:space-between;margin-top:0"><div><div class="note" style="margin:0">Now playing</div><b id="nowPlaying"></b></div><button class="btn" id="surprise">🎲 Surprise me</button></div>
@@ -365,12 +367,20 @@ const N=32;
 const S={
   mode:'sine', speed:1, min:0, max:1, gamma:1, smooth:0,
   cap:0.5, master:1, partnerCap:1, start:0.18, share:'latest',
-  timer:0, shuffle:0, diff:'medium', on:false, manual:0, latch:false, tgt:{},
+  timer:0, shuffle:0, diff:'medium', on:false, manual:0, latch:false, tgt:{}, link:true, edit:'', prof:{},
   pattern:Array.from({length:N},(_,i)=>+(0.5-0.5*Math.cos(TAU*i/N)).toFixed(2)), interp:true,
   r:{src:'max',band:'full',auto:true,gain:1.3,gate:0.06,attack:0.6,release:0.18}
 };
 const runtime={startedAt:0,fade:0,y:0,nextShuffle:0,t:0,st:{}};
 const isTgt=k=>S.tgt[k]!==false;
+/* each toy can have its own settings. S always holds the settings of the toy being edited (or of every toy while linked);
+   the others live in S.prof, with their own running state in rts. */
+const PKEYS=['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual','shuffle'];
+const pickP=o=>{const p={};PKEYS.forEach(k=>p[k]=Array.isArray(o[k])?o[k].slice():o[k]);return p};
+const rts={};
+const freshRt=()=>({startedAt:runtime.startedAt,fade:runtime.fade,y:0,t:runtime.t,st:{},nextShuffle:performance.now()+60000});
+function profOf(k){return S.link||k===S.edit?S:(S.prof[k]||(S.prof[k]=pickP(S)))}
+function rtOf(k){return S.link||k===S.edit?runtime:(rts[k]||(rts[k]=freshRt()))}
 
 /* ------------------------------------------------------------------ modes */
 const M={};
@@ -511,14 +521,13 @@ function patternVal(c,Q){
   if(!Q.interp)return P[i];
   return P[i]+(P[(i+1)%N]-P[i])*smooth(f-i);
 }
-function pipeline(dt,P,R,local){
+function pipeline(dt,P,R,local,canShuffle){
   R.t+=dt*P.speed;
   if(local){
     const now=performance.now();
     if(S.timer>0&&now-runtime.startedAt>S.timer*60000){setOn(false);toast('Timer finished');return 0}
-    if(S.shuffle>0&&now>runtime.nextShuffle&&!(synced()&&partner().id<myId)){   // when in sync only one phone shuffles
-      
-      const ids=Object.keys(M);S.mode=ids[Math.floor(rnd()*ids.length)];runtime.nextShuffle=now+S.shuffle*1000;highlightMode();
+    if(canShuffle&&P.shuffle>0&&now>(R.nextShuffle||0)){
+      const ids=Object.keys(M);P.mode=ids[Math.floor(rnd()*ids.length)];R.nextShuffle=now+P.shuffle*1000;if(P===S)highlightMode();
     }
   }
   let x;
@@ -862,10 +871,27 @@ function lkTick(now,out){
    While you're paired, both online and both allow control, the two phones share one set of controls:
    mode, intensity, speed, range, pattern, Start/Pause and which toys play. Whoever changes something last wins,
    and each phone plays the shared pattern on its own toys. */
-const SYNC_KEYS=['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual','timer','shuffle','diff'];
+const SYNC_KEYS=['timer','diff'];
 const sync={ts:0,by:myId,sig:'',lastTx:0,dirty:false,remoteLive:0,last:null};
 const synced=()=>{const p=partner();return !!(lkAllowed()&&p&&p.allow)};
-function sharedState(){const o={};SYNC_KEYS.forEach(k=>o[k]=S[k]);o.r=S.r;o.on=S.on?1:0;o.tgt=S.tgt;return o}
+function allProf(){const o={};if(S.link)return o;for(const k of Object.keys(S.prof).sort())o[k]=S.prof[k];if(S.edit)o[S.edit]=pickP(S);return o}
+function sharedState(){const o={};SYNC_KEYS.forEach(k=>o[k]=S[k]);o.r=S.r;o.on=S.on?1:0;o.tgt=S.tgt;o.link=S.link?1:0;
+  if(S.link)o.base=pickP(S);else{const a=allProf();o.prof={};Object.keys(a).sort().forEach(k=>o.prof[k]=a[k])}return o}
+function cleanPP(p){const c=cleanP(p),q={};PKEYS.forEach(k=>q[k]=c[k]);const v=+((p||{}).shuffle);q.shuffle=Number.isFinite(v)?Math.min(120,Math.max(0,v)):0;return q}
+function toyLabel(k){
+  if(k.startsWith(myId+':')){const t=liveToys().find(t=>tk(t)===k);return liveToys().length>1&&t?t.name:'your toy'}
+  const p=partner();return p?p.name+'’s toy':'their toy';
+}
+function describeP(b,a){
+  if(b.mode!==a.mode)return 'switched to '+modeName(a.mode);
+  if(b.master!==a.master)return 'set intensity to '+pc(a.master);
+  if(b.speed!==a.speed)return 'set speed to '+(+a.speed).toFixed(2)+'×';
+  if(b.shuffle!==a.shuffle)return a.shuffle?'set shuffle to every '+a.shuffle+' s':'turned shuffle off';
+  if(JSON.stringify(b.pattern)!==JSON.stringify(a.pattern))return 'changed the drawn pattern';
+  if(b.manual!==a.manual)return '';
+  if(JSON.stringify(b)!==JSON.stringify(a))return 'changed the settings';
+  return null;
+}
 const sharedSig=()=>JSON.stringify(sharedState());
 function syncTick(now){
   const sig=sharedSig();
@@ -883,34 +909,40 @@ function syncRecv(d,o){
   const ts=+o.ts||0,by=String(o.by||'');
   if(!(ts>sync.ts||(ts===sync.ts&&by>sync.by))){if(sharedSig()!==JSON.stringify(o.st))sync.lastTx=0;return}   // they're behind: answer right away
   const before=JSON.parse(sharedSig());
-  const P=cleanP(o.st);
-  ['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual'].forEach(k=>S[k]=P[k]);
   const num=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
-  S.timer=num(o.st.timer,0,120,0);if(DIFFS[o.st.diff])S.diff=o.st.diff;S.shuffle=num(o.st.shuffle,0,120,0);
+  if(o.st.base||o.st.prof){
+    if(o.st.link){if(!S.link){S.link=true;S.edit='';S.prof={};for(const k in rts)delete rts[k]}Object.assign(S,cleanPP(o.st.base))}
+    else if(o.st.prof&&typeof o.st.prof==='object'){
+      const es=Object.entries(o.st.prof).filter(([k,v])=>k.length<80&&v&&typeof v==='object').slice(0,40);
+      if(S.link){S.link=false;const ks=tabKeys().map(x=>x.k);S.edit=ks.find(k=>o.st.prof[k])||ks[0]||(es[0]||[''])[0]}
+      for(const [k,v] of es){const q=cleanPP(v);if(k===S.edit)Object.assign(S,q);else S.prof[k]=q}
+    }
+  }else{   // an older app on the other phone
+    const P=cleanP(o.st);['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual'].forEach(k=>S[k]=P[k]);S.shuffle=num(o.st.shuffle,0,120,0);
+  }
+  S.timer=num(o.st.timer,0,120,0);if(DIFFS[o.st.diff])S.diff=o.st.diff;
   if(o.st.r&&typeof o.st.r==='object'){const r=o.st.r;Object.assign(S.r,{src:['max','avg','audio','motion','music','action'].includes(r.src)?r.src:S.r.src,
     band:['full','bass','voice','high'].includes(r.band)?r.band:S.r.band,auto:!!r.auto,gain:num(r.gain,.3,4,1.3),gate:num(r.gate,0,.6,.06),
     attack:num(r.attack,.05,1,.6),release:num(r.release,.02,1,.18)});applyBand()}
   if(o.st.tgt&&typeof o.st.tgt==='object'){const t={};for(const [k,v] of Object.entries(o.st.tgt).slice(0,40))if(typeof v==='boolean'&&k.length<80)t[k]=v;S.tgt=t}
   const on=!!o.st.on;if(on!==S.on)setOn(on);
-  if(S.shuffle>0)runtime.nextShuffle=performance.now()+S.shuffle*1000;
   sync.ts=ts;sync.by=by;sync.sig=sharedSig();
   // tell the user what their partner changed
   if(sync.by!==myId&&ts>0){
-    let what='';
-    if(before.on!==(on?1:0))what=on?'started':'paused';
-    else if(before.mode!==S.mode)what='switched to '+(SPECIAL[S.mode]||M[S.mode].label).replace(/^[^A-Za-z]+/,'');
-    else if(before.master!==S.master)what='set intensity to '+pc(S.master);
-    else if(before.speed!==S.speed)what='set speed to '+S.speed.toFixed(2)+'×';
-    else if(before.timer!==S.timer)what=S.timer?'set the timer to '+S.timer+' min':'turned the timer off';
-    else if(before.shuffle!==S.shuffle)what=S.shuffle?'set shuffle to every '+S.shuffle+' s':'turned shuffle off';
-    else if(JSON.stringify(before.pattern)!==JSON.stringify(S.pattern))what='changed the drawn pattern';
-    else if(JSON.stringify(before.tgt)!==JSON.stringify(S.tgt))what='changed which toys play';
-    else if(before.diff!==S.diff)what='set game difficulty to '+DIFFS[S.diff].name;
-    else if(before.manual!==S.manual)what='';
-    else if(JSON.stringify(before)!==sharedSig())what='changed the settings';
+    const after=JSON.parse(sync.sig);let what=null;
+    if(before.on!==after.on)what=on?'started':'paused';
+    else if(before.link!==after.link)what=after.link?'set all toys to play the same thing':'gave each toy its own settings';
+    else if(after.link)what=describeP(before.base||{},after.base||{});
+    else for(const k of Object.keys(after.prof||{})){const w=describeP((before.prof||{})[k]||{},after.prof[k]);if(w!==null){what=w?w+' on '+toyLabel(k):'';break}}
+    if(what===null){
+      if(before.timer!==after.timer)what=S.timer?'set the timer to '+S.timer+' min':'turned the timer off';
+      else if(JSON.stringify(before.tgt)!==JSON.stringify(after.tgt))what='changed which toys play';
+      else if(before.diff!==after.diff)what='set game difficulty to '+DIFFS[S.diff].name;
+      else if(JSON.stringify(before)!==sync.sig)what='changed the settings';
+    }
     if(what){sync.last={name:d.name,what,t:performance.now()};toast(d.name+' '+what)}
   }
-  refreshControls();persist();
+  renderTabs();  refreshControls();persist();
 }
 async function lkCreate(){
   if(!crypto.subtle){toast('Open the app from its https link to pair');return}
@@ -1695,22 +1727,24 @@ const tk=t=>myId+':'+t.key;           // shared key for one of my toys
 function tick(){
   const now=performance.now(),dt=Math.min(.25,(now-last)/1000);last=now;
   sampleCapture();
-  const myLvl=S.on?pipeline(dt,S,runtime,true):0;
+  const myLvl=S.on?pipeline(dt,S,runtime,true,S.link?!(synced()&&partner().id<myId):S.edit.startsWith(myId+':')):0;   // in sync, one phone shuffles shared settings; each phone shuffles its own toys
   tugTick(now,dt);gmTick(now);
   const tl=tugActive()?tugLevel(now):gmLevel(now);
   const live=liveToys(),sy=synced();
   let maxOut=0,anySel=false;
   live.forEach(t=>{
     if(tl!==null){maxOut=Math.max(maxOut,emitToy(t,tl,S.partnerCap,0,tl>0));return}
-    const sel=S.on&&isTgt(tk(t));if(sel)anySel=true;
-    maxOut=Math.max(maxOut,emitToy(t,sel?myLvl:0,sy?S.partnerCap:null,touchAge(),sel));
+    const k=tk(t),sel=S.on&&isTgt(k);if(sel)anySel=true;
+    const lv=!sel?0:S.link||k===S.edit?myLvl:pipeline(dt,profOf(k),rtOf(k),true,true);
+    t.lvl=lv;maxOut=Math.max(maxOut,emitToy(t,lv,sy?S.partnerCap:null,touchAge(),sel));
   });
   if(tl!==null)shown=tl*Math.min(S.partnerCap,S.cap);
   else if(anySel||(live.length&&!S.on))shown=maxOut;
   else shown=myLvl*(sy?Math.min(S.partnerCap,S.cap):S.cap);
+  if(tl===null&&!S.link&&S.on){const et=live.find(t=>tk(t)===S.edit);shown=et?et.out:myLvl*Math.min(S.partnerCap,S.cap)}   // the meter follows the toy being edited
   lkTick(now,maxOut);
   syncTick(now);
-  if(now-uiT>400){uiT=now;renderLink();renderBanner();renderTargets();renderToys();renderTug();renderGames();renderPills()}
+  if(now-uiT>400){uiT=now;renderTabs();renderLink();renderBanner();renderTargets();renderToys();renderTug();renderGames();renderPills()}
   hist.push(shown);hist.shift();pshown=tl!==null?partnerGameLevel(now):0;phist.push(pshown);phist.shift();mshown=tl||0;mhist.push(mshown);mhist.shift();
   if(cap.stream){$('barA').style.width=cap.a*100+'%';$('barM').style.width=cap.m*100+'%';$('barB').style.width=cap.beat*100+'%';$('barF').style.width=cap.flash*100+'%';
     if(now-uiT<30)$('rInfo').textContent=cap.bpm&&now-cap.lastBeat<3000?'♪ about '+cap.bpm+' BPM':''}
@@ -1721,7 +1755,8 @@ worker.onmessage=tick;
 /* ------------------------------------------------------------------ controls */
 function setOn(v){
   S.on=v;
-  if(v){runtime.st={};runtime.ry=0;wakeOn();runtime.startedAt=performance.now();runtime.fade=0;runtime.y=0;runtime.nextShuffle=performance.now()+S.shuffle*1000;runtime.t=0}
+  if(v){runtime.st={};runtime.ry=0;wakeOn();runtime.startedAt=performance.now();runtime.fade=0;runtime.y=0;runtime.nextShuffle=performance.now()+S.shuffle*1000;runtime.t=0;
+    for(const [k,r] of Object.entries(rts))Object.assign(r,{st:{},ry:0,fade:0,y:0,t:0,startedAt:runtime.startedAt,nextShuffle:performance.now()+((S.prof[k]||S).shuffle||0)*1000})}
   const b=$('bGo');b.textContent=v?'❚❚ PAUSE':'▶ START';b.classList.toggle('live',v);
   if(!v)toys.forEach(t=>t.send(0,true));
 }
@@ -1760,6 +1795,37 @@ function renderPills(){
   else if(!lkUp()){q.textContent='Connecting…';q.className='pill warn'}
   else{q.textContent='Partner offline';q.className='pill'}
   $('pLvl').textContent=Math.round(shown*100)+'%';
+}
+/* tabs: which toy the controls on this page change */
+function tabKeys(){
+  const ks=liveToys().map(t=>({k:tk(t),n:liveToys().length>1?t.name:'My toy'}));
+  const p=partner();if(p&&synced())p.toys.forEach(t=>ks.push({k:p.id+':'+t.k,n:p.toys.length>1?p.name+'’s '+t.n:p.name+'’s toy'}));
+  return ks;
+}
+const modeName=m=>(SPECIAL[m]||(M[m]&&M[m].label)||m).replace(/^[^A-Za-z]+/,'');
+function editToy(k){
+  if(k===S.edit&&!S.link)return;
+  if(S.link){   // split: every toy starts from the current settings, then each can change on its own
+    S.link=false;tabKeys().forEach(x=>{if(x.k!==k){S.prof[x.k]=pickP(S);rts[x.k]=Object.assign({},runtime,{st:{}})}});
+  }else{S.prof[S.edit]=pickP(S);rts[S.edit]=Object.assign({},runtime)}
+  const q=S.prof[k]||pickP(S);delete S.prof[k];Object.assign(S,q);
+  if(rts[k]){Object.assign(runtime,rts[k]);delete rts[k]}
+  S.edit=k;refreshControls();drawPattern();renderTabs();persist();
+}
+function linkAll(){
+  if(S.link)return;S.link=true;S.edit='';S.prof={};for(const k in rts)delete rts[k];
+  refreshControls();renderTabs();persist();toast('All toys now play the same thing');
+}
+function renderTabs(){
+  const ks=tabKeys();
+  if(!S.link&&ks.length&&!ks.some(x=>x.k===S.edit))editToy(ks[0].k);
+  $('ctlTabs').classList.toggle('hide',ks.length<2&&S.link);
+  let h='<button class="chip'+(S.link?' on':'')+'" data-edit="">🔗 All together</button>';
+  ks.forEach(x=>{const P=profOf(x.k),t=liveToys().find(t=>tk(t)===x.k);
+    const lv=t?t.out:(partner()&&partner().out)||0;
+    h+='<button class="chip'+(!S.link&&S.edit===x.k?' on':'')+'" data-edit="'+esc(x.k)+'"><b>'+esc(x.n)+'</b><span class="sub">'+esc(S.link?'same as all':modeName(P.mode))+(S.on&&isTgt(x.k)?' · '+pc(lv):'')+'</span></button>'});
+  setHtml('ctlTabList',h);
+  $('ctlTabNote').textContent=S.link?'Tap a toy to give it its own pattern. Both keep playing at the same time.':'The controls below change '+((ks.find(x=>x.k===S.edit)||{}).n||'this toy')+'. The other toys keep playing their own settings.';
 }
 function renderTargets(){
   const live=liveToys(),p=partner(),sy=synced();let h='';
@@ -1954,11 +2020,13 @@ function drawGameMeter(){
 
 /* persistence */
 let pt;function persist(){clearTimeout(pt);pt=setTimeout(()=>{try{localStorage.setItem('toyCfg',JSON.stringify(cfg()))}catch(e){}},300)}
-const KEYS=['mode','speed','min','max','gamma','smooth','cap','partnerCap','start','timer','shuffle','pattern','interp','r','share','tgt','diff'];
+const KEYS=['mode','speed','min','max','gamma','smooth','cap','partnerCap','start','timer','shuffle','pattern','interp','r','share','tgt','diff','link','edit','prof'];
 function cfg(){const o={};KEYS.forEach(k=>o[k]=S[k]);return o}
 function applyCfg(o){KEYS.forEach(k=>{if(o[k]!==undefined)S[k]=(typeof S[k]==='object'&&!Array.isArray(S[k]))?Object.assign(S[k],o[k]):o[k]});
   if(!Array.isArray(S.pattern)||S.pattern.length!==N)S.pattern=Array(N).fill(.5);
-  if(!M[S.mode]&&!SPECIAL[S.mode])S.mode='sine';if(!S.tgt||typeof S.tgt!=='object')S.tgt={}}
+  if(!M[S.mode]&&!SPECIAL[S.mode])S.mode='sine';if(!S.tgt||typeof S.tgt!=='object')S.tgt={};
+  if(!S.prof||typeof S.prof!=='object')S.prof={};for(const k of Object.keys(S.prof))S.prof[k]=cleanPP(S.prof[k]);
+  S.link=S.link!==false;S.edit=typeof S.edit==='string'?S.edit:'';if(S.link){S.prof={};S.edit=''}}
 function presets(){try{return JSON.parse(localStorage.getItem('toyPresets')||'{}')}catch(e){return {}}}
 function fillPresets(){const p=presets(),s=$('preSel');s.innerHTML='';Object.keys(p).forEach(k=>s.add(new Option(k,k)));if(!s.length)s.add(new Option('(none saved)',''))}
 
@@ -1989,6 +2057,7 @@ $('toyList').onclick=e=>{
   else if(a==='forget')t.forget();
   else if(a==='rename'){const n=prompt('Name for this toy',t.name);if(n!==null){const v=n.trim().slice(0,24);if(v)labels[t.dev.id]=v;else delete labels[t.dev.id];lsSet('toyLabels',JSON.stringify(labels));status()}}
 };
+$('ctlTabList').onclick=e=>{const b=e.target.closest&&e.target.closest('[data-edit]');if(!b)return;if(b.dataset.edit)editToy(b.dataset.edit);else linkAll()};
 $('tgtList').onclick=e=>{
   const b=e.target.closest&&e.target.closest('button');if(!b)return;
   if(b.dataset.go){if(b.dataset.go==='toys'&&navigator.bluetooth)connectToy(false);else goTab(b.dataset.go);return}
