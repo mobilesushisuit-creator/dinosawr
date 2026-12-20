@@ -14,19 +14,17 @@
                      flags bit0 = running, bit1 = stop everyone
     Config   19b10002-...  write 1 byte: how phones are combined 0 = latest, 1 = strongest, 2 = average
     Status   19b10003-...  read / notify, sent to each phone separately:
-             [phones connected, 1 if this phone is in control, stop counter, signal RSSI (int8, averaged over ~2 s),
-              battery % (255 = no battery / USB only), flags (bit0 charging), battery mV low byte, high byte]
+             [phones connected, 1 if this phone is in control, stop counter, signal RSSI (int8, averaged over ~2 s)]
 
   Safety:
     - Motor stops when every phone disconnects.
     - A phone that goes quiet for 4 seconds is ignored until it writes again.
     - Any phone can stop everyone. Other phones see the stop counter change and pause.
     - Hardware watchdog restarts the board if the code ever hangs (motor pin goes low on reset).
-    - Motor is cut below 3.35 V on battery to protect the cell.
 
   Wiring for a DRV8833 driver (change the pins below if yours differ):
     XIAO MOTOR_IN1 -> DRV8833 AIN1        DRV8833 AOUT1/AOUT2 -> motor
-    XIAO MOTOR_IN2 -> DRV8833 AIN2        DRV8833 VM  -> battery + (2.7-10.8 V)
+    XIAO MOTOR_IN2 -> DRV8833 AIN2        DRV8833 VM  -> XIAO 5V pin (USB power)
     XIAO GND       -> DRV8833 GND         DRV8833 nSLEEP -> VM through 10k, or to MOTOR_SLEEP below
   The DRV8833 has its own flyback protection, so no extra diode is needed.
   Using channel B instead? Wire BIN1/BIN2 to the same XIAO pins. Using both channels in parallel for
@@ -45,7 +43,6 @@
 #define MAX_PHONES      4            // phones that can connect at once
 #define QUIET_MS        4000         // ignore a phone that stopped sending for this long
 #define SLEW_PER_MS     0.004f       // max change of motor output per ms (0.004 = 0 to full in 250 ms)
-#define LOW_BATT_MV     3350         // cut the motor below this battery voltage (0 = off)
 #define USE_LED         1            // blink the onboard LED: blue = waiting, green = connected
 
 // ---------------------------------------------------------------- BLE
@@ -70,10 +67,6 @@ volatile uint8_t haltCount = 0;
 volatile bool    statusDirty = true;
 int16_t  driverConn = -1;            // connection currently in control (-1 none)
 float    motorOut = 0;               // 0..1 after slew limiting
-uint8_t  battPct = 255;              // 255 = unknown
-uint16_t battMv = 0;                 // smoothed battery voltage
-bool     charging = false;
-#define PIN_CHG 23                   // XIAO nRF52840: P0.17, low while the battery is charging
 
 Phone* findPhone(uint16_t conn) {
   for (auto &p : phones) if (p.used && p.conn == conn) return &p;
@@ -129,47 +122,6 @@ void onConfigWrite(uint16_t conn, BLECharacteristic* chr, uint8_t* data, uint16_
   if (len >= 1 && data[0] <= 2) shareMode = data[0];
 }
 
-// ---------------------------------------------------------------- battery (XIAO nRF52840: divider on P0.31, enabled by P0.14 low)
-// A LiPo's voltage isn't linear with charge, so map it through a typical discharge curve.
-// The motor pulls the voltage down while it runs, so readings taken under load are only trusted if they're lower for a while.
-static const uint16_t LIPO_MV[]  = {4200,4150,4110,4080,4020,3980,3950,3910,3870,3850,3840,3820,3800,3790,3770,3750,3730,3710,3690,3610,3300};
-static const uint8_t  LIPO_PCT[] = { 100,  95,  90,  85,  80,  75,  70,  65,  60,  55,  50,  45,  40,  35,  30,  25,  20,  15,  10,   5,   0};
-uint8_t lipoPct(uint16_t mv) {
-  if (mv >= LIPO_MV[0]) return 100;
-  for (uint8_t i = 1; i < sizeof(LIPO_MV) / 2; i++)
-    if (mv >= LIPO_MV[i]) return LIPO_PCT[i] + (uint32_t)(LIPO_PCT[i-1] - LIPO_PCT[i]) * (mv - LIPO_MV[i]) / (LIPO_MV[i-1] - LIPO_MV[i]);
-  return 0;
-}
-void readBattery() {
-#if defined(PIN_VBAT) && defined(VBAT_ENABLE)
-  static uint32_t last = 0;
-  static float smooth = 0;
-  if (last && millis() - last < 2000) return;
-  last = millis();
-  bool chg = digitalRead(PIN_CHG) == LOW;
-  if (chg != charging) { charging = chg; statusDirty = true; }
-  digitalWrite(VBAT_ENABLE, LOW);
-  analogReference(AR_INTERNAL_2_4);
-  analogReadResolution(12);
-  delayMicroseconds(100);
-  uint32_t sum = 0;
-  for (int i = 0; i < 16; i++) sum += analogRead(PIN_VBAT);
-  analogReference(AR_DEFAULT);
-  float mv = (sum / 16.0f) / 4095.0f * 2400.0f * (1510.0f / 510.0f);   // 1M / 510k divider
-  if (mv < 2500 || mv > 4400) {               // nothing on the battery pads: running from USB
-    smooth = 0; battMv = (uint16_t)mv;
-    if (battPct != 255) { battPct = 255; statusDirty = true; }
-    return;
-  }
-  if (motorOut > 0.05f) mv += 120 * motorOut;  // rough allowance for the sag while the motor runs
-  smooth = smooth == 0 ? mv : smooth * 0.8f + mv * 0.2f;
-  battMv = (uint16_t)smooth;
-  uint8_t pct = lipoPct(battMv);
-  if (battPct != 255 && battPct <= 100 && !charging && pct > battPct && pct - battPct < 5) pct = battPct;  // don't creep up while discharging
-  if (pct != battPct) { battPct = pct; statusDirty = true; }
-#endif
-}
-
 // ---------------------------------------------------------------- combine everyone into one level
 float targetLevel() {
   uint32_t now = millis();
@@ -201,7 +153,7 @@ void writeMotor(float x) {
   const uint8_t a = MOTOR_REVERSE ? MOTOR_IN2 : MOTOR_IN1;
   const uint8_t b = MOTOR_REVERSE ? MOTOR_IN1 : MOTOR_IN2;
 #if MOTOR_SLEEP >= 0
-  digitalWrite(MOTOR_SLEEP, v ? HIGH : LOW);       // sleep the driver when idle to save battery
+  digitalWrite(MOTOR_SLEEP, v ? HIGH : LOW);       // sleep the driver when idle
 #endif
   if (v == 0) { analogWrite(a, 0); analogWrite(b, 0); return; }
 #if SLOW_DECAY
@@ -237,11 +189,10 @@ void sendStatus(bool force) {
     if (!p.used) continue;
     int8_t rssi = (int8_t)(p.rssi - 0.5f);   // rounds the negative dBm value
     bool driving = driverConn == -2 ? p.running : driverConn == (int16_t)p.conn || driverConn == -1;
-    uint8_t buf[8] = {count, (uint8_t)(driving ? 1 : 0), haltCount, (uint8_t)rssi, battPct,
-                      (uint8_t)(charging ? 1 : 0), (uint8_t)(battMv & 0xff), (uint8_t)(battMv >> 8)};
+    uint8_t buf[4] = {count, (uint8_t)(driving ? 1 : 0), haltCount, (uint8_t)rssi};
     if (chrStatus.notifyEnabled(p.conn)) chrStatus.notify(p.conn, buf, sizeof(buf));
   }
-  uint8_t def[8] = {count, 1, haltCount, 0, battPct, (uint8_t)(charging ? 1 : 0), (uint8_t)(battMv & 0xff), (uint8_t)(battMv >> 8)};
+  uint8_t def[4] = {count, 1, haltCount, 0};
   chrStatus.write(def, sizeof(def));              // value returned to plain reads
 }
 
@@ -255,7 +206,7 @@ void led() {
   t = now;
   digitalWrite(LED_BLUE,  (!conn && on) ? LOW : HIGH);   // LEDs are active-low
   digitalWrite(LED_GREEN, conn ? LOW : HIGH);
-  digitalWrite(LED_RED,   (LOW_BATT_MV && battMv && battMv < LOW_BATT_MV) ? LOW : HIGH);
+  digitalWrite(LED_RED,   HIGH);
 #endif
 }
 
@@ -278,11 +229,6 @@ void setup() {
 #if USE_LED
   pinMode(LED_RED, OUTPUT); pinMode(LED_GREEN, OUTPUT); pinMode(LED_BLUE, OUTPUT);
   digitalWrite(LED_RED, HIGH); digitalWrite(LED_GREEN, HIGH); digitalWrite(LED_BLUE, HIGH);
-#endif
-  pinMode(PIN_CHG, INPUT_PULLUP);
-#if defined(VBAT_ENABLE)
-  pinMode(VBAT_ENABLE, OUTPUT);
-  digitalWrite(VBAT_ENABLE, LOW);    // keep low: protects P0.31 from full battery voltage
 #endif
 
   Bluefruit.begin(MAX_PHONES, 0);
@@ -307,7 +253,7 @@ void setup() {
 
   chrStatus.setProperties(CHR_PROPS_READ | CHR_PROPS_NOTIFY);
   chrStatus.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
-  chrStatus.setMaxLen(8);
+  chrStatus.setMaxLen(4);
   chrStatus.begin();
 
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
@@ -319,7 +265,6 @@ void setup() {
   Bluefruit.Advertising.setFastTimeout(30);
   Bluefruit.Advertising.start(0);
 
-  readBattery();
   sendStatus(true);
   watchdogStart();
 }
@@ -331,10 +276,8 @@ void loop() {
   if (dt < 5) { delay(1); watchdogFeed(); return; }
   lastMs = now;
 
-  readBattery();
   sampleRssi();
   float target = Bluefruit.connected() ? targetLevel() : 0;
-  if (LOW_BATT_MV && battMv >= 2500 && battMv < LOW_BATT_MV) target = 0;
 
   float step = SLEW_PER_MS * dt;
   if (target > motorOut) motorOut = min(target, motorOut + step);
