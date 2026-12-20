@@ -1,5 +1,5 @@
 /*
-  Dinosawr firmware 2.1 for the Seeed XIAO nRF52840 (and XIAO nRF52840 Sense)
+  Dinosawr firmware 2.2 for the Seeed XIAO nRF52840 (and XIAO nRF52840 Sense)
 
   Board package: "Seeed nRF52 Boards" (the non-mbed one, it includes the Bluefruit library).
     Arduino IDE > Settings > Additional boards manager URLs:
@@ -16,16 +16,22 @@
     Status   19b10003-...  read / notify, sent to each phone separately:
              [phones connected, 1 if this phone is in control, stop counter, signal RSSI (int8, averaged over ~2 s)]
 
+  Everything else (games, music/movie sync, script files, rhythm tracking, per-toy tabs, partner sync)
+  runs in the app, which simply sends this toy a level up to 40 times a second. Nothing else is needed here.
+
   Safety:
     - Motor stops when every phone disconnects.
     - A phone that goes quiet for 4 seconds is ignored until it writes again.
     - Any phone can stop everyone. Other phones see the stop counter change and pause.
     - Hardware watchdog restarts the board if the code ever hangs (motor pin goes low on reset).
 
-  Wiring for a DRV8833 driver (change the pins below if yours differ):
-    XIAO MOTOR_IN1 -> DRV8833 AIN1        DRV8833 AOUT1/AOUT2 -> motor
-    XIAO MOTOR_IN2 -> DRV8833 AIN2        DRV8833 VM  -> XIAO 5V pin (USB power)
-    XIAO GND       -> DRV8833 GND         DRV8833 nSLEEP -> VM through 10k, or to MOTOR_SLEEP below
+  Wiring (corded USB, 5VJQ24-35K270B motor on a DRV8833; change the pins below if yours differ):
+    XIAO D0  -> DRV8833 AIN1             DRV8833 AOUT1 -> motor +
+    XIAO D1  -> DRV8833 AIN2             DRV8833 AOUT2 -> motor -
+    XIAO 5V  -> DRV8833 VM               (the 5V pin carries USB power while the cable is plugged in)
+    XIAO GND -> DRV8833 GND              DRV8833 nSLEEP -> VM (driver always on), or to MOTOR_SLEEP below
+    Put a 100 uF capacitor (plus 0.1 uF ceramic if you have one) across VM and GND close to the DRV8833:
+    it stops motor start-up spikes from resetting the XIAO.
   The DRV8833 has its own flyback protection, so no extra diode is needed.
   Using channel B instead? Wire BIN1/BIN2 to the same XIAO pins. Using both channels in parallel for
   more current? Join AIN1+BIN1, AIN2+BIN2 and AOUT1+BOUT1, AOUT2+BOUT2.
@@ -42,10 +48,12 @@
                                      // 0 = coast between pulses: quieter, softer low end
 #define MAX_PHONES      4            // phones that can connect at once
 #define QUIET_MS        4000         // ignore a phone that stopped sending for this long
-#define SLEW_PER_MS     0.004f       // max change of motor output per ms (0.004 = 0 to full in 250 ms)
+#define SLEW_PER_MS     0.008f       // max change of motor output per ms (0.008 = 0 to full in 125 ms, quick enough for beats and scripts)
+#define FW_VERSION      "2.2"
 #define USE_LED         1            // blink the onboard LED: blue = waiting, green = connected
 
 // ---------------------------------------------------------------- BLE
+BLEDis            bledis;            // standard Device Information: shows the firmware version
 BLEService        svc("19b10000-e8f2-537e-4f6c-d104768a1214");
 BLECharacteristic chrLevel("19b10001-e8f2-537e-4f6c-d104768a1214");
 BLECharacteristic chrConfig("19b10002-e8f2-537e-4f6c-d104768a1214");
@@ -236,6 +244,11 @@ void setup() {
   Bluefruit.setTxPower(8);                    // +8 dBm, the most the nRF52840 radio can send
   Bluefruit.Periph.setConnectCallback(onConnect);
   Bluefruit.Periph.setDisconnectCallback(onDisconnect);
+
+  bledis.setManufacturer("Dinosawr");
+  bledis.setModel("XIAO nRF52840");
+  bledis.setFirmwareRev(FW_VERSION);
+  bledis.begin();
 
   svc.begin();
   chrLevel.setProperties(CHR_PROPS_WRITE | CHR_PROPS_WRITE_WO_RESP);
