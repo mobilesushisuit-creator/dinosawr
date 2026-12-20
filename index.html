@@ -125,6 +125,7 @@ details>summary{margin-bottom:8px}
 #gmBtn{flex:1;margin-top:12px;border:0;border-radius:22px;background:radial-gradient(circle at 50% 40%,#3cc3f7,#1a7fb0);color:#04202f;font-family:inherit;font-size:30px;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;min-height:180px}
 #gmBtn:active,#gmBtn.down{filter:brightness(1.15);transform:scale(.985)}
 #gmBtn.hot{background:radial-gradient(circle at 50% 40%,#ffb36b,#d9612a)}
+#gmCtl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#gmCtl:empty{display:none}#gmCtl .btn:disabled{opacity:.45}#gmCtl .btn{flex:1 1 40%;min-height:52px;font-size:16px}
 #gmBtn:disabled{background:var(--panel2);color:var(--mut)}
 @media (pointer:coarse){textarea,select,input[type=text]{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -228,15 +229,22 @@ details>summary{margin-bottom:8px}
   <div class="card" id="tugCard">
     <h3>🎮 Games</h3>
     <div class="note" id="tugNote"></div>
+    <div class="row"><b>Difficulty</b><div class="chips" id="diffSeg"><button class="chip" data-diff="easy">Easy</button><button class="chip" data-diff="medium">Medium</button><button class="chip" data-diff="hard">Hard</button></div></div>
+    <div class="note" id="diffNote"></div>
+    <div class="note">🛑 <b>Stop</b> on either phone ends any game instantly for both of you, and your Limits always apply.</div>
     <div id="tugAsk"></div><div id="gmAsk"></div>
     <div class="item"><div class="hd"><b>🪢 Tug of war</b><button class="btn pri" id="tugChallenge" disabled>Challenge</button><button class="btn hide" id="tugCancel">Cancel</button></div>
-      <div class="note">Tap as fast as you can to pull the rope your way. The further you’re being pulled, the stronger your toy runs. The loser gets 8 seconds at full power.</div></div>
+      <div class="note">Tap as fast as you can to pull the rope your way. The further you’re being pulled, the stronger your toy runs. The loser gets the punishment (8 s at full on Medium).</div></div>
     <div class="item"><div class="hd"><b>⚡ Quick draw</b><button class="btn pri gmGo" data-game="quick" disabled>Challenge</button></div>
-      <div class="note">Wait for NOW, then tap first. Tap too early and you lose the round. Every lost round buzzes your toy. First to 3 wins, and the loser gets 8 seconds at full power.</div></div>
+      <div class="note">Wait for NOW, then tap first. Tap too early and you lose the round. Every lost round buzzes your toy. First to 3 wins, and the loser gets the punishment.</div></div>
     <div class="item"><div class="hd"><b>🥔 Hot potato</b><button class="btn pri gmGo" data-game="potato" disabled>Challenge</button></div>
-      <div class="note">Whoever holds the potato feels their toy heat up the longer they keep it. Tap to throw it back. When it blows, whoever is holding it gets 8 seconds at full power.</div></div>
+      <div class="note">Whoever holds the potato feels their toy heat up the longer they keep it. Tap to throw it back. When it blows, whoever is holding it gets the punishment.</div></div>
     <div class="item"><div class="hd"><b>✋ Hold out</b><button class="btn pri gmGo" data-game="hold" disabled>Challenge</button></div>
-      <div class="note">Both press and hold. Both toys climb slowly towards full power. The first to let go loses and gets 6 more seconds at full.</div></div>
+      <div class="note">Both press and hold. Both toys climb slowly towards full power. The first to let go gets the punishment. Let go together and you both do.</div></div>
+    <div class="item"><div class="hd"><b>🎯 Simon says</b><button class="btn pri gmGo" data-game="simon" data-lead="1" disabled>I lead</button><button class="btn gmGo" data-game="simon" data-lead="0" disabled>You lead</button></div>
+      <div class="note">One gives the orders, the other follows: stay still, tap fast, hold on, or hold until told. Do it right and nothing happens. Get it wrong and the punishment kicks in. The leader can also hand out rewards and zaps. The follower can always tap Slow down.</div></div>
+    <div class="item"><div class="hd"><b>🙏 Ask nicely</b><button class="btn pri gmGo" data-game="ask" data-lead="1" disabled>I lead</button><button class="btn gmGo" data-game="ask" data-lead="0" disabled>You lead</button></div>
+      <div class="note">The follower’s toy slowly builds up. Tap Ask to ask for more. The leader decides: Allow gives a full burst, Not yet sets it back a bit, Tease mixes it up. The follower can always tap Slow down.</div></div>
     <div class="row hide" id="gmCancelRow"><span class="note" id="gmWait"></span><button class="btn" id="gmCancel">Cancel</button></div>
   </div>
 </section>
@@ -290,15 +298,16 @@ details>summary{margin-bottom:8px}
   <div id="tugMsg"></div>
   <div id="tugSub"></div>
   <button id="tugPull">PULL<small>tap fast</small></button>
-  <div class="tugrow"><button class="btn hide" id="tugAgain">Rematch</button><button class="btn" id="tugLeave">Leave game</button><button class="btn" style="background:#3b1820;color:#ff9fac;border:1px solid #e5384f66" id="tugStop">■ Stop</button></div>
+  <div class="tugrow"><button class="btn hide" id="tugAgain">Rematch</button><button class="btn" id="tugLeave">Leave game</button><button class="btn" style="background:#3b1820;color:#ff9fac;border:1px solid #e5384f66" id="tugStop">■ Stop (both)</button></div>
 </div>
 
 <!-- OTHER GAMES -->
 <div id="gmView" class="hide">
   <div id="tugTop"><b id="gmTitle"></b><span id="gmScore"></span></div>
   <div id="gmStage"><div id="gmBig"></div><div id="gmSmall"></div></div>
+  <div id="gmCtl" class="row"></div>
   <button id="gmBtn"></button>
-  <div class="tugrow"><button class="btn hide" id="gmAgain">Rematch</button><button class="btn" id="gmLeave">Leave game</button><button class="btn" style="background:#3b1820;color:#ff9fac;border:1px solid #e5384f66" id="gmStop">■ Stop</button></div>
+  <div class="tugrow"><button class="btn hide" id="gmAgain">Rematch</button><button class="btn" id="gmLeave">Leave game</button><button class="btn" style="background:#3b1820;color:#ff9fac;border:1px solid #e5384f66" id="gmStop">■ Stop (both)</button></div>
 </div>
 
 <div class="bar" id="bar"><button class="go" id="bGo">▶ START</button><button class="stop" id="bStop">■ STOP</button></div>
@@ -329,7 +338,7 @@ const N=32;
 const S={
   mode:'sine', speed:1, min:0, max:1, gamma:1, smooth:0,
   cap:0.5, master:1, partnerCap:1, start:0.18, share:'latest',
-  timer:0, shuffle:0, on:false, manual:0, latch:false, tgt:{},
+  timer:0, shuffle:0, diff:'medium', on:false, manual:0, latch:false, tgt:{},
   pattern:Array.from({length:N},(_,i)=>+(0.5-0.5*Math.cos(TAU*i/N)).toFixed(2)), interp:true,
   r:{src:'max',band:'full',auto:true,gain:1.3,gate:0.06,attack:0.6,release:0.18}
 };
@@ -772,7 +781,7 @@ function lkTick(now,out){
    While you're paired, both online and both allow control, the two phones share one set of controls:
    mode, intensity, speed, range, pattern, Start/Pause and which toys play. Whoever changes something last wins,
    and each phone plays the shared pattern on its own toys. */
-const SYNC_KEYS=['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual','timer','shuffle'];
+const SYNC_KEYS=['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual','timer','shuffle','diff'];
 const sync={ts:0,by:myId,sig:'',lastTx:0,dirty:false,remoteLive:0,last:null};
 const synced=()=>{const p=partner();return !!(lkAllowed()&&p&&p.allow)};
 function sharedState(){const o={};SYNC_KEYS.forEach(k=>o[k]=S[k]);o.r=S.r;o.on=S.on?1:0;o.tgt=S.tgt;return o}
@@ -796,7 +805,7 @@ function syncRecv(d,o){
   const P=cleanP(o.st);
   ['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual'].forEach(k=>S[k]=P[k]);
   const num=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
-  S.timer=num(o.st.timer,0,120,0);S.shuffle=num(o.st.shuffle,0,120,0);
+  S.timer=num(o.st.timer,0,120,0);if(DIFFS[o.st.diff])S.diff=o.st.diff;S.shuffle=num(o.st.shuffle,0,120,0);
   if(o.st.r&&typeof o.st.r==='object'){const r=o.st.r;Object.assign(S.r,{src:['max','avg','audio','motion'].includes(r.src)?r.src:S.r.src,
     band:['full','bass','voice','high'].includes(r.band)?r.band:S.r.band,auto:!!r.auto,gain:num(r.gain,.3,4,1.3),gate:num(r.gate,0,.6,.06),
     attack:num(r.attack,.05,1,.6),release:num(r.release,.02,1,.18)});applyBand()}
@@ -815,6 +824,7 @@ function syncRecv(d,o){
     else if(before.shuffle!==S.shuffle)what=S.shuffle?'set shuffle to every '+S.shuffle+' s':'turned shuffle off';
     else if(JSON.stringify(before.pattern)!==JSON.stringify(S.pattern))what='changed the drawn pattern';
     else if(JSON.stringify(before.tgt)!==JSON.stringify(S.tgt))what='changed which toys play';
+    else if(before.diff!==S.diff)what='set game difficulty to '+DIFFS[S.diff].name;
     else if(before.manual!==S.manual)what='';
     else if(JSON.stringify(before)!==sharedSig())what='changed the settings';
     if(what){sync.last={name:d.name,what,t:performance.now()};toast(d.name+' '+what)}
@@ -859,7 +869,8 @@ function copyText(t){
    The challenger's phone runs the game and broadcasts the rope; the other phone sends its tap count.
    Rope x goes from -1 to 1 (+1 = challenger wins). Each phone drives its own toys from where the rope is:
    the further you are being pulled, the stronger your toy. The loser gets a few seconds at full power. */
-const TUG_DUR=45,TUG_PEN=8,TUG_PULL=0.028;
+const TUG_DUR=45,TUG_PULL=0.028;
+const TD_=()=>DIFFS[tug.df]||DIFFS.medium;
 const tug={ph:'idle',host:false,peer:null,g:'',x:0,startAt:0,endAt:0,taps:[],myCount:0,their:[],theirCount:0,myRate:0,theirRate:0,
   rx:0,tx:0,winner:null,penUntil:0,rem:TUG_DUR,cd:0,askT:0,lastTap:0};
 const tugActive=()=>tug.ph==='count'||tug.ph==='play'||tug.ph==='over';
@@ -869,8 +880,8 @@ function tugReset(){Object.assign(tug,{x:0,taps:[],myCount:0,their:[],theirCount
 function tugChallenge(){
   const p=partner();if(!p){toast('Your partner needs to have the app open');return}
   if(gm.ph!=='idle'&&gm.ph!=='over'){toast('Finish the current game first');return}
-  tugReset();tug.ph='inviting';tug.host=true;tug.peer=p.id;tug.g=b64u(rnd8(6));tug.askT=performance.now();
-  tugSend('inv');renderTug();
+  tugReset();tug.df=S.diff;tug.ph='inviting';tug.host=true;tug.peer=p.id;tug.g=b64u(rnd8(6));tug.askT=performance.now();
+  tugSend('inv',{df:tug.df});renderTug();
 }
 function tugAccept(){
   if(tug.ph!=='invited')return;
@@ -890,7 +901,7 @@ function tugMsg(d,o){
   if(o.a==='inv'){
     if((tug.ph!=='idle'&&tug.ph!=='over')||(gm.ph!=='idle'&&gm.ph!=='over')){tug.g=String(o.g||'');tugSend('dec');return}
     const wasOn=tugActive();
-    tugReset();tug.ph='invited';tug.host=false;tug.peer=d.id;tug.g=String(o.g||'');tug.askT=now;
+    tugReset();tug.ph='invited';tug.host=false;tug.peer=d.id;tug.g=String(o.g||'');tug.askT=now;tug.df=DIFFS[o.df]?o.df:'medium';
     toast(d.name+' challenges you to tug of war!');renderTug();if(wasOn)goTab('tog');return;
   }
   if(o.g!==tug.g||d.id!==tug.peer)return;
@@ -906,7 +917,7 @@ function tugMsg(d,o){
     if(o.a==='st'){
       const ph=o.ph;
       tug.x=clamp(+o.x||0,-1,1);tug.rem=+o.rem||0;tug.cd=+o.cd||0;tug.theirRate=+o.hr||0;
-      if(ph==='over'&&tug.ph!=='over'){tug.winner=o.w==='g'?'me':o.w==='h'?'them':'draw';tug.penUntil=now+TUG_PEN*1000}
+      if(ph==='over'&&tug.ph!=='over'){tug.winner=o.w==='g'?'me':o.w==='h'?'them':'draw';tug.penUntil=now+TD_().pen*1000}
       if(['count','play','over'].includes(ph))tug.ph=ph;
       renderTug();
     }
@@ -924,8 +935,9 @@ const xMe=()=>tug.host?tug.x:-tug.x;
 /* level for my own toys while a game runs (null = no game) */
 function tugLevel(now){
   if(!tugActive())return null;
-  if(tug.ph==='play')return clamp(.2+.8*Math.pow((1-xMe())/2,1.2));
-  if(tug.ph==='over')return tug.winner==='them'&&now<tug.penUntil?1:0;
+  const D=TD_();
+  if(tug.ph==='play')return clamp((.2+.8*Math.pow((1-xMe())/2,1.2))*D.mult);
+  if(tug.ph==='over')return (tug.winner==='them'||tug.winner==='draw')&&now<tug.penUntil?D.penLvl:0;   // a draw punishes both
   return 0;
 }
 function tugTick(now,dt){
@@ -940,10 +952,10 @@ function tugTick(now,dt){
     else if(tug.ph==='play'){
       const h=tug.their;tug.theirRate=h.length>1?(h[h.length-1][1]-h[0][1])/Math.max(.5,(now-h[0][0])/1000):0;
       if(now-tug.rx>800)tug.theirRate*=.9;
-      tug.x=clamp(tug.x+(tug.myRate-tug.theirRate)*TUG_PULL*dt,-1,1);
+      tug.x=clamp(tug.x+(tug.myRate-tug.theirRate)*TUG_PULL*TD_().speed*dt,-1,1);
       tug.rem=Math.max(0,(tug.endAt-now)/1000);
       if(Math.abs(tug.x)>=1||tug.rem<=0){
-        tug.winner=tug.x>.05?'me':tug.x<-.05?'them':'draw';tug.ph='over';tug.penUntil=now+TUG_PEN*1000;tug.tx=0;
+        tug.winner=tug.x>.05?'me':tug.x<-.05?'them':'draw';tug.ph='over';tug.penUntil=now+TD_().pen*1000;tug.tx=0;
       }
     }
     if(now-tug.tx>120){tug.tx=now;tugSend('st',{ph:tug.ph,x:+tug.x.toFixed(3),rem:+tug.rem.toFixed(1),cd:tug.cd,hr:tug.myRate,
@@ -962,14 +974,14 @@ function renderTug(){
   else if(tug.ph==='inviting')note='Waiting for '+tugPeerName()+' to accept tug of war…';
   else if(!liveToys().length)note='Tip: connect your toy on the Toys tab first, or you’ll only see the game.';
   $('tugNote').textContent=note;
-  const ask=tug.ph==='invited'?'<div class="ask"><b>'+esc(tugPeerName())+'</b> challenges you to tug of war! <div class="row"><button class="btn pri" id="tugYes">Play</button><button class="btn" id="tugNo">Not now</button></div></div>':'';
+  const ask=tug.ph==='invited'?'<div class="ask"><b>'+esc(tugPeerName())+'</b> challenges you to tug of war ('+TD_().name+')! <div class="row"><button class="btn pri" id="tugYes">Play</button><button class="btn" id="tugNo">Not now</button></div></div>':'';
   if($('tugAsk').dataset.h!==ask){$('tugAsk').dataset.h=ask;$('tugAsk').innerHTML=ask}
   $('togBadge').classList.toggle('hide',tug.ph!=='invited'&&gm.ph!=='invited');
   const show=tugActive();
   $('tugView').classList.toggle('hide',!show);
   if(show)document.body.style.overflow='hidden';else if(!gmActive())document.body.style.overflow='';
   if(show){
-    $('tugVs').textContent='You vs '+tugPeerName();
+    $('tugVs').textContent='You vs '+tugPeerName()+' · '+TD_().name;
     $('tugAgain').classList.toggle('hide',tug.ph!=='over');
     $('tugPull').disabled=tug.ph!=='play';
   }
@@ -999,9 +1011,9 @@ function drawTug(now){
     msg=xm>.35?'You’re winning! 💪':xm<-.35?'Pull harder! 😵':'Neck and neck';
     const lv=tugLevel(now);sub=liveToys().length?'Your toy: '+Math.round(lv*100)+'% (stronger while you’re losing)':'No toy connected, playing just for fun';
   }else if(tug.ph==='over'){
-    if(tug.winner==='me'){msg='You win!';sub=tugPeerName()+' gets '+TUG_PEN+' seconds at full power'}
-    else if(tug.winner==='them'){msg=tugPeerName()+' wins!';sub=now<tug.penUntil?'Full power for '+Math.ceil((tug.penUntil-now)/1000)+' more seconds…':'Rematch?'}
-    else{msg='It’s a draw';sub='Rematch?'}
+    if(tug.winner==='me'){msg='You win!';sub=tugPeerName()+' gets '+TD_().pen+' seconds of punishment'}
+    else if(tug.winner==='them'){msg=tugPeerName()+' wins!';sub=now<tug.penUntil?'Punishment: '+Math.ceil((tug.penUntil-now)/1000)+' more seconds…':'Rematch?'}
+    else{msg='It’s a draw';sub=now<tug.penUntil?'You both get punished: '+Math.ceil((tug.penUntil-now)/1000)+' s…':'Rematch?'}
   }
   const mh=esc(msg)+(tug.ph==='over'&&tug.winner==='me'?' <span class="dinoIco">'+DINO+'</span>':'');
   if($('tugMsg').dataset.h!==mh){$('tugMsg').dataset.h=mh;$('tugMsg').innerHTML=mh}
@@ -1022,21 +1034,26 @@ function initTug(){
 /* ------------------------------------------------------------------ more mini games (quick draw, hot potato, hold out)
    Same idea as tug of war: the challenger's phone ("host") runs the game and sends the state ~8 times a second,
    including the level for each player's toys (lH for the host, lG for the guest). The other phone sends its taps. */
-const GAMES={quick:'⚡ Quick draw',potato:'🥔 Hot potato',hold:'✋ Hold out'};
+const GAMES={quick:'⚡ Quick draw',potato:'🥔 Hot potato',hold:'✋ Hold out',simon:'🎯 Simon says',ask:'🙏 Ask nicely'};
+const LEADS={simon:1,ask:1};                     // games with a leader and a follower
+const DIFFS={easy:{name:'Easy',pen:5,penLvl:.7,mult:.75,speed:.8,cool:12},
+             medium:{name:'Medium',pen:8,penLvl:1,mult:1,speed:1,cool:8},
+             hard:{name:'Hard',pen:12,penLvl:1,mult:1.2,speed:1.35,cool:5}};
+const GD=()=>DIFFS[(gm.s&&gm.s.df)||gm.df]||DIFFS.medium;
 const gm={ph:'idle',type:'',host:false,peer:null,g:'',rx:0,tx:0,askT:0,s:null,stRx:0,inp:{},lastP:0,down:false,goSeenR:-1,goT:0,myRt:null};
 const gmActive=()=>gm.ph==='play'||gm.ph==='over';
 const gmPeerName=()=>((lk.devs.get(gm.peer)||{}).name)||'Partner';
 const anyGame=()=>tug.ph!=='idle'||gm.ph!=='idle';
 function gmSend(a,extra){lkSend(Object.assign({k:'gm',a,g:gm.g,t:gm.type,name:myName()},extra||{}))}
-function gmChallenge(type){
+function gmChallenge(type,iLead){
   const p=partner();if(!p){toast('Your partner needs to have the app open');return}
   if(tug.ph!=='idle'||(gm.ph!=='idle'&&gm.ph!=='over')){toast('Finish the current game first');return}
-  Object.assign(gm,{ph:'inviting',type,host:true,peer:p.id,g:b64u(rnd8(6)),askT:performance.now(),s:null,inp:{},lastP:0,down:false});
-  gmSend('inv');renderGames();
+  Object.assign(gm,{ph:'inviting',type,host:true,peer:p.id,g:b64u(rnd8(6)),askT:performance.now(),s:null,inp:{},lastP:0,lastAct:0,myP:0,gP:0,gHold:0,down:false,df:S.diff,lead:LEADS[type]?(iLead?'h':'g'):''});
+  gmSend('inv',{df:gm.df,lead:gm.lead});renderGames();
 }
 function gmAccept(){
   if(gm.ph!=='invited')return;
-  Object.assign(gm,{ph:'play',host:false,rx:performance.now(),stRx:0,inp:{p:0,hold:0,rt:null,r:-1},goSeenR:-1,myRt:null});
+  Object.assign(gm,{ph:'play',host:false,rx:performance.now(),stRx:0,inp:{p:0,hold:0,rt:null,r:-1,act:0,a:''},goSeenR:-1,myRt:null,actN:0});
   setOn(false);gmSend('acc');renderGames();
 }
 function gmAbort(reason,fromRemote){
@@ -1051,13 +1068,13 @@ function gmMsg(d,o){
   if(o.a==='inv'){
     if(tug.ph!=='idle'||(gm.ph!=='idle'&&gm.ph!=='over')||!GAMES[o.t]){gm.g=String(o.g||'');gmSend('dec');return}
     const wasOn=gmActive();
-    Object.assign(gm,{ph:'invited',type:o.t,host:false,peer:d.id,g:String(o.g||''),askT:now,s:null});
+    Object.assign(gm,{ph:'invited',type:o.t,host:false,peer:d.id,g:String(o.g||''),askT:now,s:null,df:DIFFS[o.df]?o.df:'medium',lead:o.lead==='h'||o.lead==='g'?o.lead:''});
     toast(d.name+' challenges you to '+GAMES[o.t].replace(/^\S+ /,'')+'!');renderGames();if(wasOn)goTab('tog');return;
   }
   if(o.g!==gm.g||d.id!==gm.peer)return;
   gm.rx=now;
   if(gm.host){
-    if(o.a==='acc'&&gm.ph==='inviting'){setOn(false);gm.ph='play';gm.s=gmInit(gm.type,now);gm.tx=0;renderGames()}
+    if(o.a==='acc'&&gm.ph==='inviting'){setOn(false);gm.ph='play';gm.s=gmInit(gm.type,now);gm.s.df=gm.df;gm.s.lead=gm.lead;gm.actN=0;gm.tx=0;renderGames()}
     else if(o.a==='dec'){gm.ph='idle';toast(d.name+' said not now');renderGames()}
     else if(o.a==='in'&&o.i&&gm.s)gmGuestInput(o.i,now);
     else if(o.a==='end'){gm.ph='idle';toast(d.name+' left the game');renderGames()}
@@ -1075,9 +1092,12 @@ function gmMsg(d,o){
 function gmInit(type,now){
   if(type==='quick')return {sH:0,sG:0,round:1,stage:'wait',goAt:now+2000+rnd()*3000,goT:0,rtH:null,rtG:null,next:0,loser:'',lH:0,lG:0,buzzUntil:0,done:false,win:'',penUntil:0,msgH:'',msgG:''};
   if(type==='potato')return {holder:rnd()<.5?'h':'g',since:now+3000,start:now+3000,boomAt:now+3000+15000+rnd()*25000,passes:0,stage:'count',lH:0,lG:0,done:false,win:'',penUntil:0,heat:0,cd:3};
+  if(type==='simon')return {stage:'idle',cmd:'',cmdEnd:0,need:0,base:0,held:0,graceEnd:0,ok:0,fail:0,res:'',resT:0,punUntil:0,punLvl:0,rewUntil:0,coolUntil:0,slowUntil:0,lH:0,lG:0,done:false,cnt:0,left:0};
+  if(type==='ask')return {stage:'build',t0:now,level:.2,begs:0,lastBeg:0,allows:0,denies:0,until:0,punUntil:0,slowUntil:0,lH:0,lG:0,done:false,left:0};
   return {stage:'ready',hH:0,hG:0,cdEnd:0,t0:0,lH:0,lG:0,done:false,win:'',penUntil:0,held:0,cd:0};
 }
-function gmFinish(s,loser,now,sec){s.done=true;s.win=loser==='h'?'g':loser==='g'?'h':'d';s.loser=loser;s.penUntil=now+sec*1000;gm.ph='over'}
+function gmFinish(s,loser,now){s.done=true;s.win=loser==='h'?'g':loser==='g'?'h':'d';s.loser=loser;s.penStart=now;s.penUntil=now+GD().pen*1000;gm.ph='over'}
+const penL=(s,who,now)=>s.done&&(s.loser===who||s.loser==='d')&&now>=(s.penStart||0)&&now<s.penUntil?GD().penLvl:0;
 function gmQuickResolve(s,now){
   let loser;
   const a=s.rtH,b=s.rtG;
@@ -1087,7 +1107,7 @@ function gmQuickResolve(s,now){
   s.loser=loser;
   if(loser==='h')s.sG++;else if(loser==='g')s.sH++;
   s.stage='res';s.buzzUntil=now+2500;s.next=now+3000;
-  if(s.sH>=3||s.sG>=3)gmFinish(s,s.sH>=3?'g':'h',now+3000,8);
+  if(s.sH>=3||s.sG>=3)gmFinish(s,s.sH>=3?'g':'h',now+2500);   // final punishment starts right after the round buzz
 }
 function gmHostTap(now){
   const s=gm.s;if(!s||s.done)return;
@@ -1096,7 +1116,7 @@ function gmHostTap(now){
     else if(s.stage==='go'&&s.rtH==null){s.rtH=Math.round(now-s.goT)}
   }else if(gm.type==='potato'){
     if(s.stage==='play'&&s.holder==='h'&&now-s.since>450){s.holder='g';s.since=now;s.passes++}
-  }
+  }else if(LEADS[gm.type])gm.myP=(gm.myP||0)+1;
   gm.tx=0;
 }
 function gmGuestInput(i,now){
@@ -1110,6 +1130,10 @@ function gmGuestInput(i,now){
     const p=+i.p||0;
     if(p>gm.lastP){gm.lastP=p;if(s.stage==='play'&&s.holder==='g'&&now-s.since>450){s.holder='h';s.since=now;s.passes++}}
   }else if(gm.type==='hold')s.hG=i.hold?1:0;
+  else if(LEADS[gm.type]){
+    gm.gHold=i.hold?1:0;const p=+i.p||0;if(p>gm.gP)gm.gP=p;
+    const n=+i.act||0;if(n>gm.lastAct){gm.lastAct=n;if(typeof i.a==='string'&&i.a.length<20)gmAction('g',i.a,now)}
+  }
 }
 function gmStep(now){
   const s=gm.s;if(!s)return;
@@ -1119,30 +1143,32 @@ function gmStep(now){
       else if(s.stage==='go'&&((s.rtH!=null&&s.rtG!=null)||now-s.goT>3000))gmQuickResolve(s,now);
       else if(s.stage==='res'&&now>=s.next){Object.assign(s,{round:s.round+1,stage:'wait',goAt:now+1500+rnd()*3500,rtH:null,rtG:null,loser:''})}
     }
-    const buzz=s.stage==='res'&&now<s.buzzUntil;
-    s.lH=s.done&&now>=s.buzzUntil?(s.loser==='h'&&now<s.penUntil?1:0):buzz&&s.loser==='h'?.85:0;
-    s.lG=s.done&&now>=s.buzzUntil?(s.loser==='g'&&now<s.penUntil?1:0):buzz&&s.loser==='g'?.85:0;
+    const buzz=s.stage==='res'&&now<s.buzzUntil,bl=clamp(.7*GD().mult);
+    s.lH=s.done&&now>=s.buzzUntil?penL(s,'h',now):buzz&&(s.loser==='h'||s.loser==='d')?bl:0;
+    s.lG=s.done&&now>=s.buzzUntil?penL(s,'g',now):buzz&&(s.loser==='g'||s.loser==='d')?bl:0;
   }else if(gm.type==='potato'){
     if(!s.done){
       if(s.stage==='count'){s.cd=Math.max(0,Math.ceil((s.start-now)/1000));if(now>=s.start){s.stage='play';s.since=now}}
-      else if(now>=s.boomAt){s.stage='boom';gmFinish(s,s.holder,now,8)}
+      else if(now>=s.boomAt){s.stage='boom';gmFinish(s,s.holder,now)}
     }
-    s.heat=s.stage==='play'&&!s.done?clamp(.25+(now-s.since)/7000*.75):0;
-    s.lH=s.done?(s.loser==='h'&&now<s.penUntil?1:0):s.holder==='h'?s.heat:0;
-    s.lG=s.done?(s.loser==='g'&&now<s.penUntil?1:0):s.holder==='g'?s.heat:0;
-  }else{
+    s.heat=s.stage==='play'&&!s.done?clamp((.25+(now-s.since)/7000*.75*GD().speed)*GD().mult):0;
+    s.lH=s.done?penL(s,'h',now):s.holder==='h'?s.heat:0;
+    s.lG=s.done?penL(s,'g',now):s.holder==='g'?s.heat:0;
+  }else if(gm.type==='simon')simonStep(s,now);
+  else if(gm.type==='ask')askStep(s,now);
+  else{
     s.hH=gm.down?1:0;
     if(!s.done){
       if(s.stage==='ready'&&s.hH&&s.hG){s.stage='count';s.cdEnd=now+3000}
       else if(s.stage==='count'){if(!s.hH||!s.hG)s.stage='ready';else if(now>=s.cdEnd){s.stage='play';s.t0=now}s.cd=Math.max(0,Math.ceil((s.cdEnd-now)/1000))}
       else if(s.stage==='play'){
         s.held=(now-s.t0)/1000;
-        if(!s.hH||!s.hG)gmFinish(s,!s.hH&&!s.hG?'d':!s.hH?'h':'g',now,6);
+        if(!s.hH||!s.hG)gmFinish(s,!s.hH&&!s.hG?'d':!s.hH?'h':'g',now);
       }
     }
-    const ramp=s.stage==='play'&&!s.done?clamp(.2+(now-s.t0)/45000*.8)*(.88+.12*Math.sin(now/180)):0;
-    s.lH=s.done?(s.loser==='h'&&now<s.penUntil?1:0):ramp;
-    s.lG=s.done?(s.loser==='g'&&now<s.penUntil?1:0):ramp;
+    const ramp=s.stage==='play'&&!s.done?clamp((.2+(now-s.t0)/45000*.8*GD().speed)*GD().mult)*(.88+.12*Math.sin(now/180)):0;
+    s.lH=s.done?penL(s,'h',now):ramp;
+    s.lG=s.done?penL(s,'g',now):ramp;
   }
 }
 /* ---- every tick */
@@ -1170,19 +1196,20 @@ function gmTap(){
     if(gm.inp.r===s.round&&gm.inp.rt!=null)return;
     if(s.stage==='wait'){gm.inp={...gm.inp,r:s.round,rt:-1}}
     else if(s.stage==='go'&&gm.goSeenR===s.round){gm.myRt=Math.round(now-gm.goT);gm.inp={...gm.inp,r:s.round,rt:gm.myRt}}
-  }else if(gm.type==='potato')gm.inp.p=(gm.inp.p||0)+1;
+  }else if(gm.type==='potato'||LEADS[gm.type])gm.inp.p=(gm.inp.p||0)+1;
   gm.tx=0;
 }
 /* ---- game screen */
+const penMsg=(s,M,now)=>(s.loser===M||s.loser==='d')&&now<s.penUntil?(now<(s.penStart||0)?'Punishment coming…':'Punishment: '+Math.ceil((s.penUntil-now)/1000)+' s'):'';
 const me2=()=>gm.host?'h':'g',them2=()=>gm.host?'g':'h';
 function drawGame(now){
   if($('gmView').classList.contains('hide')||!gm.s)return;
   const s=gm.s,M=me2(),T=them2(),nm=gmPeerName();
-  let big='',small='',btn='',cls='',bcls='',dis=gm.ph!=='play',score='';
+  let big='',small='',btn='',cls='',bcls='',dis=gm.ph!=='play',score='',ctl='',hideBtn=false;
   if(gm.type==='quick'){
     score=(M==='h'?s.sH:s.sG)+' : '+(M==='h'?s.sG:s.sH);
     const myRt=M==='h'?s.rtH:s.rtG,thRt=M==='h'?s.rtG:s.rtH;
-    if(s.done){big=s.win===M?'You win the match!':nm+' wins the match';small=s.loser===M&&now<s.penUntil?'Full power for '+Math.ceil((s.penUntil-now)/1000)+' s…':'Rematch?'}
+    if(s.done){big=s.win===M?'You win the match!':nm+' wins the match';small=penMsg(s,M,now)||'Rematch?'}
     else if(s.stage==='wait'){big='Wait for it…';small='Round '+s.round+'. Don’t tap yet!';cls='cool';btn='wait…'}
     else if(s.stage==='go'){big='NOW!';small='Tap!';cls='now';btn='TAP!';bcls='hot'}
     else{
@@ -1192,12 +1219,15 @@ function drawGame(now){
     }
   }else if(gm.type==='potato'){
     const mine=s.holder===M;
-    if(s.done){big=s.loser===M?'💥 It blew up on you!':'💥 It blew up on '+nm+'!';small=s.loser===M&&now<s.penUntil?'Full power for '+Math.ceil((s.penUntil-now)/1000)+' s…':s.passes+' passes. Rematch?';cls='hot'}
+    if(s.done){big=s.loser===M?'💥 It blew up on you!':'💥 It blew up on '+nm+'!';small=penMsg(s,M,now)||s.passes+' passes. Rematch?';cls='hot'}
     else if(s.stage==='count'){big='Get ready… '+s.cd;small=mine?'You start with the potato':nm+' starts with the potato';dis=true;btn='…'}
     else{big=mine?'🥔 You’ve got it!':nm+' has it';small=mine?'Your toy: '+Math.round(s.heat*100)+'% and rising. Throw it!':'Waiting for it to come back…';cls=mine?'hot':'cool';btn=mine?'THROW':'…';bcls=mine?'hot':'';dis=dis||!mine}
     score=s.passes?s.passes+' passes':'';
+  }else if(LEADS[gm.type]){
+    const r=drawLead(now,s);({big,small,btn,cls,bcls,dis}=r);ctl=r.ctl;hideBtn=r.lead;
+    score=r.lead?'You lead':gmPeerName()+' leads';
   }else{
-    if(s.done){big=s.win===M?'You held out longer!':s.win==='d'?'You both let go':nm+' held out longer';small=s.loser===M&&now<s.penUntil?'Full power for '+Math.ceil((s.penUntil-now)/1000)+' s…':'You lasted '+(s.held||0).toFixed(1)+' s. Rematch?'}
+    if(s.done){big=s.win===M?'You held out longer!':s.win==='d'?'You both let go':nm+' held out longer';small=penMsg(s,M,now)||'You lasted '+(s.held||0).toFixed(1)+' s. Rematch?'}
     else if(s.stage==='ready'){const me=M==='h'?s.hH:s.hG,th=M==='h'?s.hG:s.hH;big=me&&!th?'Waiting for '+nm+' to hold…':!me?'Press and hold the button':'…';small=th?nm+' is holding':nm+' isn’t holding yet';btn='HOLD'}
     else if(s.stage==='count'){big='Keep holding… '+s.cd;small='Don’t let go!';btn='HOLD'}
     else{big=(s.held||0).toFixed(1)+' s';small='Toys at '+Math.round((s.lH||0)*100)+'%. First to let go loses.';btn='HOLD';cls='hot';bcls='hot'}
@@ -1205,6 +1235,8 @@ function drawGame(now){
   }
   if($('gmBig').textContent!==big)$('gmBig').textContent=big;
   if($('gmSmall').textContent!==small)$('gmSmall').textContent=small;
+  score=(score?score+' · ':'')+GD().name;
+  setHtml('gmCtl',ctl);$('gmBtn').classList.toggle('hide',hideBtn);
   if($('gmScore').textContent!==score)$('gmScore').textContent=score;
   $('gmStage').className=cls;
   const b=$('gmBtn');if(b.textContent!==(btn||'—'))b.textContent=btn||'—';b.disabled=dis;b.classList.toggle('hot',bcls==='hot');b.classList.toggle('down',gm.down);
@@ -1212,7 +1244,7 @@ function drawGame(now){
 function renderGames(){
   const p=partner(),busy=anyGame();
   document.querySelectorAll('.gmGo').forEach(b=>b.disabled=!p||busy);
-  const ask=gm.ph==='invited'?'<div class="ask"><b>'+esc(gmPeerName())+'</b> challenges you to <b>'+esc(GAMES[gm.type]||'')+'</b>! <div class="row"><button class="btn pri" id="gmYes">Play</button><button class="btn" id="gmNo">Not now</button></div></div>':'';
+  const ask=gm.ph==='invited'?'<div class="ask"><b>'+esc(gmPeerName())+'</b> challenges you to <b>'+esc(GAMES[gm.type]||'')+'</b> ('+(DIFFS[gm.df]||DIFFS.medium).name+(gm.lead?', '+(gm.lead==='g'?'you lead':esc(gmPeerName())+' leads'):'')+')! <div class="row"><button class="btn pri" id="gmYes">Play</button><button class="btn" id="gmNo">Not now</button></div></div>':'';
   setHtml('gmAsk',ask);
   $('gmCancelRow').classList.toggle('hide',gm.ph!=='inviting');
   if(gm.ph==='inviting')$('gmWait').textContent='Waiting for '+gmPeerName()+' to accept '+(GAMES[gm.type]||'')+'…';
@@ -1223,7 +1255,10 @@ function renderGames(){
   else if(!tugActive())document.body.style.overflow='';
 }
 function initGames(){
-  $('tugCard').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.gmGo');if(b&&!b.disabled)gmChallenge(b.dataset.game)});
+  $('tugCard').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.gmGo');if(b&&!b.disabled)gmChallenge(b.dataset.game,b.dataset.lead==='1')});
+  $('gmCtl').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-la]');if(b&&!b.disabled)gmLeadAct(b.dataset.la)});
+  $('diffSeg').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-diff]');if(b&&DIFFS[b.dataset.diff]){S.diff=b.dataset.diff;renderDiff();persist()}});
+  renderDiff();
   $('gmAsk').onclick=e=>{if(e.target.id==='gmYes')gmAccept();else if(e.target.id==='gmNo'){gmSend('dec');gm.ph='idle';renderGames()}};
   $('gmCancel').onclick=()=>{gmSend('cancel');gm.ph='idle';renderGames()};
   const b=$('gmBtn');
@@ -1233,9 +1268,118 @@ function initGames(){
   b.addEventListener('contextmenu',e=>e.preventDefault());
   $('gmLeave').onclick=()=>gmAbort('You left the game',false);
   $('gmStop').onclick=emergencyStop;
-  $('gmAgain').onclick=()=>{const t=gm.type;gm.ph='idle';gmChallenge(t);if(gm.ph==='inviting')toast('Rematch sent')};
+  $('gmAgain').onclick=()=>{const t=gm.type,l=gm.lead===me2();gm.ph='idle';gmChallenge(t,l);if(gm.ph==='inviting')toast('Rematch sent')};
   addEventListener('keydown',e=>{if(gmActive()&&['Enter','ArrowUp','KeyJ','KeyF'].includes(e.code)&&!e.repeat){e.preventDefault();gm.down=true;gmTap()}});
   addEventListener('keyup',e=>{if(gmActive()&&['Enter','ArrowUp','KeyJ','KeyF'].includes(e.code)){gm.down=false;gm.tx=0}});
+}
+
+/* ---- lead-and-follow games: Simon says, Ask nicely (host runs the rules; roles come from the invite) */
+const SIMON_CMDS={still:'Stay still',taps:'Tap fast',hold:'Hold on',wait:'Hold until I say'};
+function simonSpec(cmd){const D=GD(),k=D===DIFFS.easy?0:D===DIFFS.hard?2:1;
+  return {still:{dur:[8,10,14][k]},taps:{need:[10,16,26][k],dur:8},hold:{dur:[8,12,18][k]},wait:{dur:45}}[cmd]}
+const follower=s=>s.lead==='h'?'g':'h';
+const folTaps=s=>follower(s)==='h'?(gm.myP||0):(gm.gP||0);
+const folHold=s=>follower(s)==='h'?(gm.down?1:0):(gm.gHold||0);
+function gmAction(who,a,now){
+  const s=gm.s;if(!s||s.done)return;
+  const D=GD();
+  if(who!==s.lead){if(a==='slow'){s.slowUntil=now+15000}return}
+  if(gm.type==='simon'){
+    if(a.startsWith('cmd:')&&s.stage==='idle'&&now>=s.punUntil){
+      const cmd=a.slice(4);if(!SIMON_CMDS[cmd])return;const sp=simonSpec(cmd);
+      Object.assign(s,{stage:cmd,cmd,cmdEnd:now+sp.dur*1000,need:sp.need||0,base:folTaps(s),graceEnd:now+2000,res:'',start:now});
+    }else if(a==='release'&&s.stage==='wait')simonResult(s,folHold(s)?'pass':'fail',now);
+    else if(a==='reward')s.rewUntil=now+4000;
+    else if(a==='punish'&&now>=s.coolUntil){s.punUntil=now+3000;s.punLvl=D.penLvl;s.coolUntil=now+D.cool*1000}
+  }else if(gm.type==='ask'){
+    if(a==='allow'&&s.stage==='build'){s.stage='allowed';s.until=now+D.pen*1000;s.allows++}
+    else if(a==='deny'&&s.stage==='build'){s.stage='denied';s.until=now+4000;s.denies++}
+    else if(a==='tease')s.teaseUntil=now+2000;
+  }
+}
+function simonResult(s,res,now){
+  s.res=res;s.resT=now;s.stage='idle';s.cmd='';
+  if(res==='pass')s.ok++;else{s.fail++;s.punUntil=now+GD().pen*1000;s.punLvl=GD().penLvl}
+}
+function simonStep(s,now){
+  const D=GD(),F=follower(s),taps=folTaps(s),hold=folHold(s);
+  let lvl=0;
+  if(s.stage!=='idle'){
+    s.left=Math.max(0,(s.cmdEnd-now)/1000);s.cnt=Math.max(0,taps-s.base);
+    const t=(now-s.start)/1000;
+    if(s.stage==='still'){lvl=(.3+.25*(.5+.5*Math.sin(t*2.2)))*D.mult;if(taps>s.base||hold)simonResult(s,'fail',now);else if(now>=s.cmdEnd)simonResult(s,'pass',now)}
+    else if(s.stage==='taps'){lvl=.25*D.mult;if(s.cnt>=s.need)simonResult(s,'pass',now);else if(now>=s.cmdEnd)simonResult(s,'fail',now)}
+    else if(s.stage==='hold'){lvl=clamp((.3+.6*t/simonSpec('hold').dur)*D.mult);if(now>s.graceEnd&&!hold)simonResult(s,'fail',now);else if(now>=s.cmdEnd)simonResult(s,'pass',now)}
+    else if(s.stage==='wait'){lvl=clamp((.25+.6*Math.min(1,t/30)*D.speed)*D.mult)*(.85+.15*Math.sin(t*5));if(now>s.graceEnd&&!hold)simonResult(s,'fail',now);else if(now>=s.cmdEnd)simonResult(s,'pass',now)}
+  }
+  if(now<s.rewUntil)lvl=Math.max(lvl,clamp(.55*D.mult));
+  if(now<s.punUntil)lvl=Math.max(lvl,s.punLvl);
+  if(now<s.slowUntil)lvl*=.5;
+  s.punLeft=Math.max(0,(s.punUntil-now)/1000);s.coolLeft=Math.max(0,(s.coolUntil-now)/1000);s.slowLeft=Math.max(0,(s.slowUntil-now)/1000);
+  s.folHold=hold;const K=x=>x==='h'?'lH':'lG';s[K(F)]=clamp(lvl);s[K(s.lead)]=0;
+}
+function askStep(s,now){
+  const D=GD(),F=follower(s);
+  if((s.stage==='allowed'||s.stage==='denied')&&now>=s.until){s.t0=s.stage==='denied'?now-8000/D.speed:now;s.stage='build'}
+  let lvl=0;const t=(now-s.t0)/1000;
+  if(s.stage==='build')lvl=clamp((.2+.7*Math.min(1,t*D.speed/40))*D.mult)*(.88+.12*Math.sin(t*4));
+  else if(s.stage==='allowed')lvl=D.penLvl;
+  if(now<(s.teaseUntil||0))lvl=Math.max(lvl,(Math.sin(now/90)>0?.9:.2)*D.mult);
+  if(now<s.slowUntil)lvl*=.5;
+  const taps=folTaps(s);if(taps>(s.lastTaps||0)){s.begs+=taps-(s.lastTaps||0);s.lastTaps=taps;s.lastBeg=now}
+  s.begging=now-s.lastBeg<1500?1:0;s.left=Math.max(0,(s.until-now)/1000);s.slowLeft=Math.max(0,(s.slowUntil-now)/1000);s.level=clamp(lvl);
+  const K=x=>x==='h'?'lH':'lG';s[K(F)]=clamp(lvl);s[K(s.lead)]=0;
+}
+function gmLeadAct(a){
+  if(!gmActive()||!gm.s)return;
+  const now=performance.now();
+  if(gm.host)gmAction(me2(),a,now);
+  else{gm.actN=(gm.actN||0)+1;gm.inp.act=gm.actN;gm.inp.a=a;gm.tx=0}
+}
+function drawLead(now,s){
+  const M=me2(),lead=s.lead===M,nm=gmPeerName(),D=GD();
+  let big='',small='',ctl='',btn='',cls='',bcls='',dis=gm.ph!=='play';
+  if(gm.type==='simon'){
+    const score='✓ '+s.ok+'  ✗ '+s.fail;
+    if(lead){
+      if(s.stage==='idle'){big=s.punLeft>0?nm+' is being punished… '+Math.ceil(s.punLeft)+' s':s.res==='pass'&&now-s.resT<2500?nm+' did it ✓':s.res==='fail'&&now-s.resT<2500?nm+' failed ✗':'Give a command';small=score}
+      else{big=SIMON_CMDS[s.stage]+' · '+Math.ceil(s.left)+' s';small=(s.stage==='taps'?s.cnt+' / '+s.need+' taps':s.folHold?nm+' is holding':nm+' isn’t holding')+' · '+score}
+      if(s.slowLeft>0)small+=' · '+nm+' asked you to slow down ('+Math.ceil(s.slowLeft)+' s)';
+      const idle=s.stage==='idle'&&s.punLeft<=0&&!dis;
+      ctl=Object.entries(SIMON_CMDS).map(([k,v])=>'<button class="btn" data-la="cmd:'+k+'"'+(idle?'':' disabled')+'>'+v+'</button>').join('')
+        +'<button class="btn pri" data-la="release"'+(s.stage==='wait'&&!dis?'':' disabled')+'>Let go now</button>'
+        +'<button class="btn" data-la="reward"'+(dis?' disabled':'')+'>Reward</button>'
+        +'<button class="btn warn" data-la="punish"'+(s.coolLeft>0||dis?' disabled':'')+'>'+(s.coolLeft>0?'Zap in '+Math.ceil(s.coolLeft)+' s':'Zap')+'</button>';
+    }else{
+      if(s.stage==='idle'){
+        big=s.punLeft>0?'Punished… '+Math.ceil(s.punLeft)+' s':s.res==='pass'&&now-s.resT<2500?'Good ✓':s.res==='fail'&&now-s.resT<2500?'Failed ✗':'Wait for '+nm+'…';small=score;btn='…';dis=true;
+      }else if(s.stage==='still'){big='Stay still! '+Math.ceil(s.left)+' s';small='Don’t touch the screen';btn='don’t touch';cls='cool'}
+      else if(s.stage==='taps'){big='Tap! '+s.cnt+' / '+s.need;small=Math.ceil(s.left)+' s left';btn='TAP';bcls='hot';cls='hot'}
+      else if(s.stage==='hold'){big='Hold on! '+Math.ceil(s.left)+' s';small=s.folHold?'Keep holding':'Press and hold the button';btn='HOLD';bcls='hot';cls='hot'}
+      else if(s.stage==='wait'){big='Hold until '+nm+' says so';small=s.folHold?'Don’t let go…':'Press and hold the button';btn='HOLD';bcls='hot';cls='hot'}
+      ctl='<button class="btn warn" data-la="slow"'+(s.slowLeft>0||gm.ph!=='play'?' disabled':'')+'>'+(s.slowLeft>0?'Slowed down ('+Math.ceil(s.slowLeft)+' s)':'Slow down')+'</button>';
+    }
+  }else{
+    const stats='Allowed '+s.allows+' · Held back '+s.denies;
+    if(lead){
+      big=s.stage==='allowed'?'You allowed it · '+Math.ceil(s.left)+' s':s.stage==='denied'?'Held back · '+Math.ceil(s.left)+' s':nm+'’s toy: '+Math.round(s.level*100)+'%';
+      small=(s.begging?'🙏 '+nm+' is asking!':'Asked '+s.begs+' times')+' · '+stats+(s.slowLeft>0?' · '+nm+' asked you to slow down':'');
+      cls=s.begging?'now':'';
+      const b=s.stage==='build'&&!dis;
+      ctl='<button class="btn pri" data-la="allow"'+(b?'':' disabled')+'>Allow</button><button class="btn" data-la="deny"'+(b?'':' disabled')+'>Not yet</button><button class="btn" data-la="tease"'+(dis?' disabled':'')+'>Tease</button>';
+    }else{
+      big=s.stage==='allowed'?'Allowed! '+Math.ceil(s.left)+' s':s.stage==='denied'?'Not yet… '+Math.ceil(s.left)+' s':'Ask '+nm+' nicely';
+      small='Your toy: '+Math.round(s.level*100)+'% · '+stats;btn='ASK 🙏';bcls='hot';cls=s.stage==='allowed'?'now':s.stage==='denied'?'cool':'hot';
+      ctl='<button class="btn warn" data-la="slow"'+(s.slowLeft>0||gm.ph!=='play'?' disabled':'')+'>'+(s.slowLeft>0?'Slowed down ('+Math.ceil(s.slowLeft)+' s)':'Slow down')+'</button>';
+    }
+  }
+  return {big,small,ctl,btn,cls,bcls,dis,lead};
+}
+
+function renderDiff(){
+  if(!DIFFS[S.diff])S.diff='medium';
+  document.querySelectorAll('#diffSeg [data-diff]').forEach(b=>b.classList.toggle('on',b.dataset.diff===S.diff));
+  const D=DIFFS[S.diff];$('diffNote').textContent=D.name+': games run '+(D.mult<1?'gentler':D.mult>1?'stronger':'at normal strength')+', and the loser gets '+D.pen+' s at '+Math.round(D.penLvl*100)+'% (always within your Limits).';
 }
 
 /* ------------------------------------------------------------------ main loop (worker timer avoids background-tab throttling) */
@@ -1396,6 +1540,7 @@ function refreshControls(){
   SL.forEach(x=>{if(document.activeElement!==x.i&&+x.i.value!==x.obj[x.key])x.i.value=x.obj[x.key];x.show()});
   highlightMode();$('patInterp').checked=S.interp;$('rSrc').value=S.r.src;$('rBand').value=S.r.band;$('rAuto').checked=S.r.auto;
   if(!pad.dr)$('padFill').style.height=S.manual*100+'%';
+  if(typeof renderDiff==='function')renderDiff();
   status();
 }
 const GROUPS=[['Steady',['constant']],
@@ -1488,7 +1633,7 @@ function drawMeter(){
 
 /* persistence */
 let pt;function persist(){clearTimeout(pt);pt=setTimeout(()=>{try{localStorage.setItem('toyCfg',JSON.stringify(cfg()))}catch(e){}},300)}
-const KEYS=['mode','speed','min','max','gamma','smooth','cap','partnerCap','start','timer','shuffle','pattern','interp','r','share','tgt'];
+const KEYS=['mode','speed','min','max','gamma','smooth','cap','partnerCap','start','timer','shuffle','pattern','interp','r','share','tgt','diff'];
 function cfg(){const o={};KEYS.forEach(k=>o[k]=S[k]);return o}
 function applyCfg(o){KEYS.forEach(k=>{if(o[k]!==undefined)S[k]=(typeof S[k]==='object'&&!Array.isArray(S[k]))?Object.assign(S[k],o[k]):o[k]});
   if(!Array.isArray(S.pattern)||S.pattern.length!==N)S.pattern=Array(N).fill(.5);
