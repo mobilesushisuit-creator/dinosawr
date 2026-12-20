@@ -81,6 +81,8 @@ video{width:200px;border-radius:8px;background:#000}
 #meterWrap{background:var(--panel);border-radius:14px;padding:10px;margin-bottom:12px;position:relative}
 #meter{width:100%;height:84px;display:block}
 .gMeter{background:var(--panel);border-radius:12px;padding:6px 8px;margin-top:10px;position:relative;flex:0 0 auto}.gMeter canvas{width:100%;height:58px;display:block}.gmLbl{position:absolute;right:10px;top:5px;font-size:12px;color:var(--mut);background:#0d1b2ccc;padding:1px 7px;border-radius:7px}.gmLbl b{font-weight:650}
+#vidWrap{position:relative;margin:10px 0;border-radius:10px;overflow:hidden;background:#000;touch-action:none;user-select:none;cursor:crosshair}#vidWrap video{display:block;width:100%;max-height:240px;object-fit:contain;pointer-events:none}
+#roiBox{position:absolute;border:2px solid #ffd34a;box-shadow:0 0 0 2000px #0007;pointer-events:none}#roiReset{position:absolute;right:6px;bottom:6px;padding:4px 10px;font-size:12px}#rInfo{position:absolute;left:8px;top:6px;font-size:12px;color:#ffd34a;font-weight:650}
 #meterLbl{position:absolute;right:16px;top:10px;color:var(--mut);font-size:12px}
 @media (max-width:560px){.sl{grid-template-columns:112px 1fr 46px}}
 .grp{width:100%;color:var(--mut);font-size:13px;margin:8px 0 0}
@@ -201,23 +203,24 @@ details>summary{margin-bottom:8px}
     <label class="ck"><input type="checkbox" id="padLatch"> Hold the level when I let go</label>
   </div>
   <div class="card hide" id="pnl-reactive">
-    <h3>Screen and audio reactive</h3>
+    <h3>Sync to music, movies and games</h3>
+    <div class="row"><b>Quick setup</b><div class="chips"><button class="chip" data-rpre="music">🎵 Music</button><button class="chip" data-rpre="movie">🎬 Movie</button><button class="chip" data-rpre="game">🎮 Game</button></div></div>
     <div class="row">
       <button class="btn pri" id="capStart">Share screen or tab</button>
       <button class="btn" id="micStart">Use microphone</button>
       <button class="btn" id="capStop" disabled>Stop</button>
     </div>
-    <div class="note">On a computer, share a browser tab and tick “Share tab audio” for volume. Phones can’t share their screen from a browser, so use the microphone there.</div>
+    <div class="note">On a computer, share the tab or screen with the movie or game and tick “Share audio”. Then drag a box on the preview around the part of the screen to follow. On a phone, use the microphone and play music (Spotify etc.) out loud. The beat comes through clearly.</div>
+    <div id="vidWrap" class="hide"><video id="vid" muted playsinline></video><div id="roiBox"></div><button class="btn" id="roiReset">Whole screen</button><span id="rInfo"></span></div>
     <div class="row">
       <div class="grow"><div class="note">Follow</div>
-        <select id="rSrc"><option value="max">Louder of audio and motion</option><option value="avg">Average of both</option><option value="audio">Audio volume only</option><option value="motion">On-screen motion only</option></select></div>
+        <select id="rSrc"><option value="music">🎵 Beat (music)</option><option value="action">🎬 Action: motion, flashes and hits</option><option value="max">Louder of audio and motion</option><option value="avg">Average of both</option><option value="audio">Audio volume only</option><option value="motion">On-screen motion only</option></select></div>
       <div class="grow"><div class="note">Audio range</div>
         <select id="rBand"><option value="full">Everything</option><option value="bass">Bass and thumps</option><option value="voice">Voices</option><option value="high">Highs and sharp sounds</option></select></div>
     </div>
     <div id="rSl"></div>
     <label class="ck"><input type="checkbox" id="rAuto" checked> Auto-level (adapts to quiet and loud scenes)</label>
-    <div class="bars"><div class="note">Audio</div><div><i id="barA"></i></div><div class="note">Motion</div><div><i id="barM"></i></div></div>
-    <video id="vid" muted playsinline></video>
+    <div class="bars"><div class="note">Audio</div><div><i id="barA"></i></div><div class="note">Motion</div><div><i id="barM"></i></div><div class="note">Beat</div><div><i id="barB"></i></div><div class="note">Flash</div><div><i id="barF"></i></div></div>
   </div>
 </section>
 
@@ -409,10 +412,11 @@ def('coaster','Rollercoaster',16,p=>{p=fr(p);return p<.75?.9*Math.pow(p/.75,1.3)
 def('sunrise','Sunrise (slow build)',120,p=>{p=fr(p);return p<.9?Math.pow(p/.9,2):1});
 def('sets','Wave sets',12,p=>{p=fr(p);return(.5-.5*Math.cos(TAU*3*p))*(.4+.6*p)});
 def('dino','Dino stomp and roar',2.4,p=>{p=fr(p);return(p<.05||(p>.3&&p<.35))?1:(p>.55&&p<.9)?(.35+.65*((p-.55)/.35))*(.7+.3*rnd()):0});
-const SPECIAL={pattern:'✎ Draw a pattern',manual:'☝ Manual pad',reactive:'🖥 Screen / audio reactive'};
+const SPECIAL={pattern:'✎ Draw a pattern',manual:'☝ Manual pad',reactive:'🎵 Music, movie & game sync'};
 
 /* ------------------------------------------------------------------ reactive capture */
-const cap={stream:null,actx:null,an:null,flt:null,buf:null,cv:document.createElement('canvas'),prev:null,aPk:.05,mPk:.02,a:0,m:0,ay:0,my:0};
+const cap={stream:null,actx:null,an:null,flt:null,buf:null,cv:document.createElement('canvas'),prev:null,aPk:.05,mPk:.02,a:0,m:0,ay:0,my:0,
+  an2:null,fbuf:null,spec:null,fl:[],beat:0,flash:0,lum:-1,lastBeat:0,ibi:[],bpm:0,frame:null,reader:null};
 cap.cv.width=48;cap.cv.height=27;
 const cctx=cap.cv.getContext('2d',{willReadFrequently:true});
 const BANDS={full:['allpass',1000,.7],bass:['lowpass',160,.7],voice:['bandpass',1200,.6],high:['highpass',3500,.7]};
@@ -422,7 +426,8 @@ async function capStart(){
   try{
     const st=await navigator.mediaDevices.getDisplayMedia({video:{frameRate:15},audio:true});
     capStop();cap.stream=st;
-    const v=$('vid');v.srcObject=st;v.play().catch(()=>{});
+    const v=$('vid');v.srcObject=st;v.play().catch(()=>{});$('vidWrap').classList.remove('hide');drawRoi();
+    frameReader(st.getVideoTracks()[0]);
     if(st.getAudioTracks().length)setupAudio(st.getAudioTracks());
     else toast('No audio shared. Tick “Share tab audio” for volume.');
     st.getVideoTracks()[0].addEventListener('ended',capStop);
@@ -436,6 +441,8 @@ function setupAudio(tracks){
   const src=cap.actx.createMediaStreamSource(new MediaStream(tracks));
   cap.flt=cap.actx.createBiquadFilter();cap.an=cap.actx.createAnalyser();cap.an.fftSize=1024;
   cap.buf=new Float32Array(cap.an.fftSize);src.connect(cap.flt);cap.flt.connect(cap.an);applyBand();
+  cap.an2=cap.actx.createAnalyser();cap.an2.fftSize=1024;cap.an2.smoothingTimeConstant=0;src.connect(cap.an2);
+  cap.fbuf=new Float32Array(512);cap.spec=new Float32Array(512);cap.fl=[];
 }
 async function micStart(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Microphone isn’t available here');return}
@@ -448,8 +455,9 @@ async function micStart(){
 function capStop(){
   if(cap.stream)cap.stream.getTracks().forEach(t=>t.stop());
   if(cap.actx)cap.actx.close().catch(()=>{});
-  Object.assign(cap,{stream:null,actx:null,an:null,flt:null,prev:null,a:0,m:0,ay:0,my:0});
-  $('vid').srcObject=null;$('capStart').disabled=false;$('micStart').disabled=false;$('capStop').disabled=true;
+  if(cap.frame){try{cap.frame.close()}catch(e){}}if(cap.reader){cap.reader.cancel().catch(()=>{})}
+  Object.assign(cap,{stream:null,actx:null,an:null,flt:null,prev:null,a:0,m:0,ay:0,my:0,an2:null,beat:0,flash:0,lum:-1,ibi:[],bpm:0,frame:null,reader:null});
+  $('vid').srcObject=null;$('vidWrap').classList.add('hide');$('capStart').disabled=false;$('micStart').disabled=false;$('capStop').disabled=true;
 }
 function sampleCapture(){
   if(!cap.stream)return;
@@ -460,18 +468,36 @@ function sampleCapture(){
     cap.aPk=Math.max(rms,cap.aPk*.9985,.01);
     cap.a=R.auto?rms/cap.aPk:clamp(rms*6);
   }
-  const v=$('vid');
-  if(v.videoWidth){
-    cctx.drawImage(v,0,0,48,27);const d=cctx.getImageData(0,0,48,27).data;const L=new Uint8Array(48*27);
-    for(let i=0,j=0;i<d.length;i+=4,j++)L[j]=(d[i]*3+d[i+1]*6+d[i+2])/10;
+  // beats and hits: rising energy across the spectrum (bass-weighted for music), against a moving threshold
+  if(cap.an2){
+    cap.an2.getFloatFrequencyData(cap.fbuf);let fb=0,ff=0;
+    for(let i=1;i<200;i++){const m=Math.pow(10,cap.fbuf[i]/20)||0,d=m-cap.spec[i];cap.spec[i]=m;if(d>0){ff+=d;if(i<=5)fb+=d}}
+    const fx=R.src==='music'?fb*2+ff*.4:ff,H=cap.fl;H.push(fx);if(H.length>45)H.shift();
+    const mean=H.reduce((a,b)=>a+b,0)/H.length,sd=Math.sqrt(H.reduce((a,b)=>a+(b-mean)*(b-mean),0)/H.length),now=performance.now();
+    if(H.length>20&&fx>mean+1.6*sd&&fx>1e-4&&now-cap.lastBeat>200){
+      if(cap.lastBeat&&now-cap.lastBeat<1500){cap.ibi.push(now-cap.lastBeat);if(cap.ibi.length>12)cap.ibi.shift();const s=[...cap.ibi].sort((a,b)=>a-b);cap.bpm=Math.round(60000/s[s.length>>1])}
+      cap.lastBeat=now;cap.beat=1;
+    }else cap.beat*=.86;
+  }
+  const v=$('vid'),fr=cap.frame,vw=fr?fr.displayWidth:v.videoWidth,vh=fr?fr.displayHeight:v.videoHeight;
+  if(vw){
+    const o=R.roi||{x:0,y:0,w:1,h:1};
+    try{cctx.drawImage(fr||v,o.x*vw,o.y*vh,Math.max(8,o.w*vw),Math.max(8,o.h*vh),0,0,48,27)}catch(e){return}
+    const d=cctx.getImageData(0,0,48,27).data;const L=new Uint8Array(48*27);let lum=0;
+    for(let i=0,j=0;i<d.length;i+=4,j++){L[j]=(d[i]*3+d[i+1]*6+d[i+2])/10;lum+=L[j]}
+    lum/=L.length*255;
+    cap.flash=Math.max(cap.flash*.85,cap.lum>=0?clamp((lum-cap.lum-.03)*7):0);cap.lum=lum;   // sudden brightening: explosions, muzzle flashes, hits
     if(cap.prev){let s=0;for(let j=0;j<L.length;j++)s+=Math.abs(L[j]-cap.prev[j]);const diff=s/L.length/255;
-      cap.mPk=Math.max(diff,cap.mPk*.9985,.008);cap.m=R.auto?diff/cap.mPk:clamp(diff*25)}
+      if(diff===0&&performance.now()-(cap.mT||0)<200)return;   // same frame as last time: keep the last reading
+      cap.mT=performance.now();cap.mPk=Math.max(diff,cap.mPk*.9985,.008);cap.m=R.auto?diff/cap.mPk:clamp(diff*25)}
     cap.prev=L;
   }
 }
 function reactVal(){
   const R=S.r;let x;
-  if(R.src==='audio')x=cap.a;else if(R.src==='motion')x=cap.m;
+  if(R.src==='music')x=Math.max(cap.beat,cap.a*.4);
+  else if(R.src==='action')x=Math.max(cap.m,cap.flash,cap.beat*.8,cap.a*.4);
+  else if(R.src==='audio')x=cap.a;else if(R.src==='motion')x=cap.m;
   else if(R.src==='avg')x=(cap.a+cap.m)/2;else x=Math.max(cap.a,cap.m);
   x=clamp(x*R.gain);
   x=x<R.gate?0:(x-R.gate)/(1-R.gate);
@@ -505,6 +531,38 @@ function pipeline(dt,P,R,local){
   R.y+=(x-R.y)*(1-P.smooth*.95);
   R.fade=Math.min(1,R.fade+dt/1.5);
   return clamp(R.y*R.fade*P.master);
+}
+
+/* frames straight from the shared track keep flowing even when this tab is in the background (Chrome, Edge) */
+async function frameReader(track){
+  if(!track||!window.MediaStreamTrackProcessor)return;
+  try{
+    const rd=new MediaStreamTrackProcessor({track}).readable.getReader();cap.reader=rd;
+    for(;;){const {value,done}=await rd.read();if(done||cap.reader!==rd){if(value)value.close();break}if(cap.frame)cap.frame.close();cap.frame=value}
+  }catch(e){}
+}
+/* the area to watch: drag a box on the preview */
+function vidRect(){   // the picture inside the preview, without the black bars
+  const v=$('vid'),r=v.getBoundingClientRect(),w=$('vidWrap').getBoundingClientRect(),ar=v.videoWidth&&v.videoHeight?v.videoWidth/v.videoHeight:r.width/r.height;
+  let cw=r.width,chh=r.width/ar;if(chh>r.height){chh=r.height;cw=r.height*ar}
+  return {left:r.left+(r.width-cw)/2,top:r.top+(r.height-chh)/2,width:cw,height:chh,ox:r.left-w.left+(r.width-cw)/2,oy:r.top-w.top+(r.height-chh)/2};
+}
+function drawRoi(){const o=S.r.roi||{x:0,y:0,w:1,h:1},b=$('roiBox'),R=vidRect();b.style.left=R.ox+o.x*R.width+'px';b.style.top=R.oy+o.y*R.height+'px';b.style.width=o.w*R.width+'px';b.style.height=o.h*R.height+'px'}
+function initRoi(){
+  const w=$('vidWrap');let st=null;
+  const pt=e=>{const r=vidRect();return [clamp((e.clientX-r.left)/r.width),clamp((e.clientY-r.top)/r.height)]};
+  w.addEventListener('pointerdown',e=>{if(e.target.id==='roiReset')return;e.preventDefault();try{w.setPointerCapture(e.pointerId)}catch(x){}st=pt(e)});
+  w.addEventListener('pointermove',e=>{if(!st)return;const [x,y]=pt(e);S.r.roi={x:Math.min(st[0],x),y:Math.min(st[1],y),w:Math.abs(x-st[0]),h:Math.abs(y-st[1])};drawRoi()});
+  const up=()=>{if(!st)return;st=null;const o=S.r.roi;if(!o||o.w<.06||o.h<.06)S.r.roi={x:0,y:0,w:1,h:1};cap.prev=null;cap.lum=-1;drawRoi();persist()};
+  w.addEventListener('pointerup',up);$('vid').addEventListener('loadedmetadata',drawRoi);addEventListener('resize',drawRoi);w.addEventListener('pointercancel',up);
+  $('roiReset').onclick=()=>{S.r.roi={x:0,y:0,w:1,h:1};cap.prev=null;drawRoi();persist()};
+  document.querySelectorAll('[data-rpre]').forEach(b=>b.onclick=()=>{
+    const P={music:{src:'music',band:'bass',gain:1.2,gate:.05,attack:.95,release:.22,auto:true},
+             movie:{src:'action',band:'full',gain:1.3,gate:.08,attack:.6,release:.12,auto:true},
+             game:{src:'action',band:'full',gain:1.6,gate:.05,attack:.95,release:.25,auto:true}}[b.dataset.rpre];
+    Object.assign(S.r,P);applyBand();buildSliders();$('rSrc').value=S.r.src;$('rBand').value=S.r.band;$('rAuto').checked=S.r.auto;persist();
+    document.querySelectorAll('[data-rpre]').forEach(x=>x.classList.toggle('on',x===b));toast(b.textContent.trim()+' setup loaded');
+  });
 }
 
 /* ------------------------------------------------------------------ toys (Bluetooth, several at once) */
@@ -830,7 +888,7 @@ function syncRecv(d,o){
   ['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual'].forEach(k=>S[k]=P[k]);
   const num=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
   S.timer=num(o.st.timer,0,120,0);if(DIFFS[o.st.diff])S.diff=o.st.diff;S.shuffle=num(o.st.shuffle,0,120,0);
-  if(o.st.r&&typeof o.st.r==='object'){const r=o.st.r;Object.assign(S.r,{src:['max','avg','audio','motion'].includes(r.src)?r.src:S.r.src,
+  if(o.st.r&&typeof o.st.r==='object'){const r=o.st.r;Object.assign(S.r,{src:['max','avg','audio','motion','music','action'].includes(r.src)?r.src:S.r.src,
     band:['full','bass','voice','high'].includes(r.band)?r.band:S.r.band,auto:!!r.auto,gain:num(r.gain,.3,4,1.3),gate:num(r.gate,0,.6,.06),
     attack:num(r.attack,.05,1,.6),release:num(r.release,.02,1,.18)});applyBand()}
   if(o.st.tgt&&typeof o.st.tgt==='object'){const t={};for(const [k,v] of Object.entries(o.st.tgt).slice(0,40))if(typeof v==='boolean'&&k.length<80)t[k]=v;S.tgt=t}
@@ -1655,7 +1713,8 @@ function tick(){
   syncTick(now);
   if(now-uiT>400){uiT=now;renderLink();renderBanner();renderTargets();renderToys();renderTug();renderGames();renderPills()}
   hist.push(shown);hist.shift();pshown=tl!==null?partnerGameLevel(now):0;phist.push(pshown);phist.shift();mshown=tl||0;mhist.push(mshown);mhist.shift();
-  if(cap.stream){$('barA').style.width=cap.a*100+'%';$('barM').style.width=cap.m*100+'%'}
+  if(cap.stream){$('barA').style.width=cap.a*100+'%';$('barM').style.width=cap.m*100+'%';$('barB').style.width=cap.beat*100+'%';$('barF').style.width=cap.flash*100+'%';
+    if(now-uiT<30)$('rInfo').textContent=cap.bpm&&now-cap.lastBeat<3000?'♪ about '+cap.bpm+' BPM':''}
 }
 const worker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)'],{type:'text/javascript'})));
 worker.onmessage=tick;
@@ -2002,7 +2061,7 @@ function initLink(){
 platformHelp();
 initLink();
 initTug();
-initGames();
+initGames();initRoi();
 autoToys();
 status();
 requestAnimationFrame(drawMeter);
