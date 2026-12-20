@@ -96,6 +96,7 @@ details>summary{margin-bottom:8px}
 .item{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}
 .item .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .item .hd b{flex:1 1 auto}
+.batt{display:inline-block;width:20px;height:10px;border:1.5px solid currentColor;border-radius:2px;position:relative;vertical-align:middle;margin-right:2px}.batt::after{content:"";position:absolute;right:-4px;top:2px;width:2px;height:4px;background:currentColor;border-radius:0 1px 1px 0}.batt i{display:block;height:100%;background:currentColor}
 .b4{display:inline-flex;align-items:flex-end;gap:2px;height:13px;vertical-align:middle}
 .b4 i{width:4px;background:currentColor;opacity:.25;border-radius:1px}
 .b4 i:nth-child(1){height:4px}.b4 i:nth-child(2){height:7px}.b4 i:nth-child(3){height:10px}.b4 i:nth-child(4){height:13px}
@@ -589,7 +590,8 @@ class Toy{
     this.clients=v.getUint8(0);
     if(!initial)this.driving=v.getUint8(1)===1;
     if(!initial&&v.byteLength>3){const r=v.getInt8(3);if(r<0&&r>-120)this.rssi=this.rssi===null?r:Math.round(this.rssi*.6+r*.4)}
-    if(v.byteLength>4){const b=v.getUint8(4);if(b<=100)this.batt=b}
+    if(v.byteLength>4){const b=v.getUint8(4);this.batt=b<=100?b:b===255&&v.byteLength>=8?'usb':null}
+    this.fw21=v.byteLength>=8;this.chg=this.fw21?!!(v.getUint8(5)&1):false;this.mv=this.fw21?v.getUint16(6,true):0;
     const hc=v.byteLength>2?v.getUint8(2):0;
     if(this.haltSeen!==null&&hc!==this.haltSeen){
       if(this.haltExpect)this.haltExpect=false;else pauseFromToy(this);
@@ -1747,9 +1749,9 @@ function renderPills(){
     const w=withSig.sort((a,b)=>a.rssi-b.rssi)[0];
     const q=!w?0:w.rssi>=-60?4:w.rssi>=-70?3:w.rssi>=-80?2:1;
     sp.dataset.q=q;sp.querySelectorAll('.b4 i').forEach((e,i)=>e.classList.toggle('on',i<q));
-    const t=!w?'Signal…':w.rssi+' dBm'+(liveToys().length>1?' · '+w.name:'');
+    const t=!w?'Signal…':['','Weak','Fair','Good','Excellent'][q]+(liveToys().length>1?' · '+w.name:'');
     if($('sigTxt').textContent!==t)$('sigTxt').textContent=t;
-    sp.title=w?'Bluetooth signal: '+['','weak','fair','good','excellent'][q]:'Measuring signal';
+    sp.title=w?'Bluetooth signal: '+['','weak','fair','good','excellent'][q]+' ('+w.rssi+' dBm)':'Measuring signal';
   }
   const live=liveToys(),p=$('pToys');
   const reco=[...toys.values()].some(t=>t.reconnecting||t.connecting);
@@ -1786,8 +1788,13 @@ function renderToys(){
   toys.forEach(t=>{
     const st=t.ch?'Connected':t.connecting||t.reconnecting?'Connecting…':'Not connected';
     let sig='';
-    if(t.ch&&t.rssi!==null){const r=t.rssi,q=r>=-60?4:r>=-70?3:r>=-80?2:1;sig='<span style="color:'+['','#ff9c8f','#ffbf5e','#8fe0ff','#8fe0ff'][q]+'"><span class="b4">'+[1,2,3,4].map(i=>'<i'+(i<=q?' class="on"':'')+'></i>').join('')+'</span> '+['','weak','fair','good','great'][q]+'</span>'}
-    const batt=t.ch&&t.batt!==null?'<span>🔋 '+t.batt+'%</span>':'';
+    if(t.ch&&t.rssi!==null){const r=t.rssi,q=r>=-60?4:r>=-70?3:r>=-80?2:1;sig='<span style="color:'+['','#ff9c8f','#ffbf5e','#8fe0ff','#8fe0ff'][q]+'" title="'+r+' dBm. Closer to 0 is stronger: −50 is excellent, −90 is about the limit."><span class="b4">'+[1,2,3,4].map(i=>'<i'+(i<=q?' class="on"':'')+'></i>').join('')+'</span> Signal '+['','weak','fair','good','excellent'][q]+'</span>'}
+    let batt='';
+    if(t.ch&&t.batt==='usb')batt='<span title="No battery reading: running from USB, or the battery isn’t wired to the BAT pads">🔌 USB power</span>';
+    else if(t.ch&&t.batt!==null){
+      const b=t.batt,col=t.chg?'#8fe0ff':b<=15?'#ff9c8f':b<=35?'#ffbf5e':'#9be89b';
+      batt='<span style="color:'+col+'" title="'+(t.fw21?(t.mv/1000).toFixed(2)+' V':'Update the toy’s firmware for an accurate reading')+'"><span class="batt"><i style="width:'+b+'%"></i></span> '+(t.chg?'⚡ charging · ':'')+b+'%'+(t.fw21?'':' (rough)')+'</span>';
+    }
     const multi=t.ch&&t.clients>1?'<span>'+t.clients+' phones connected</span>':'';
     h+='<div class="item"><div class="hd"><span class="dot '+(t.ch?'on':t.connecting||t.reconnecting?'mid':'')+'"></span><b>'+esc(t.name)+'</b>'
       +'<button class="btn ghost" data-act="rename" data-id="'+esc(t.dev.id)+'">Rename</button></div>'

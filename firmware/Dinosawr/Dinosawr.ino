@@ -1,5 +1,5 @@
 /*
-  Dinosawr firmware 2.0 for the Seeed XIAO nRF52840 (and XIAO nRF52840 Sense)
+  Dinosawr firmware 2.1 for the Seeed XIAO nRF52840 (and XIAO nRF52840 Sense)
 
   Board package: "Seeed nRF52 Boards" (the non-mbed one, it includes the Bluefruit library).
     Arduino IDE > Settings > Additional boards manager URLs:
@@ -14,7 +14,8 @@
                      flags bit0 = running, bit1 = stop everyone
     Config   19b10002-...  write 1 byte: how phones are combined 0 = latest, 1 = strongest, 2 = average
     Status   19b10003-...  read / notify, sent to each phone separately:
-             [phones connected, 1 if this phone is in control, stop counter, signal RSSI (int8), battery %]
+             [phones connected, 1 if this phone is in control, stop counter, signal RSSI (int8, averaged over ~2 s),
+              battery % (255 = no battery / USB only), flags (bit0 charging), battery mV low byte, high byte]
 
   Safety:
     - Motor stops when every phone disconnects.
@@ -60,6 +61,7 @@ struct Phone {
   bool     running;
   uint32_t touchAt;     // millis() of that person's last touch
   uint32_t heardAt;     // millis() of the last write
+  float    rssi;        // smoothed signal in dBm (0 = no reading yet)
 };
 Phone phones[MAX_PHONES];
 
@@ -69,7 +71,9 @@ volatile bool    statusDirty = true;
 int16_t  driverConn = -1;            // connection currently in control (-1 none)
 float    motorOut = 0;               // 0..1 after slew limiting
 uint8_t  battPct = 255;              // 255 = unknown
-uint16_t battMv = 0;
+uint16_t battMv = 0;                 // smoothed battery voltage
+bool     charging = false;
+#define PIN_CHG 23                   // XIAO nRF52840: P0.17, low while the battery is charging
 
 Phone* findPhone(uint16_t conn) {
   for (auto &p : phones) if (p.used && p.conn == conn) return &p;
@@ -79,11 +83,11 @@ Phone* findPhone(uint16_t conn) {
 // ---------------------------------------------------------------- callbacks
 void onConnect(uint16_t conn) {
   for (auto &p : phones) if (!p.used) {
-    p = {true, conn, 0, false, millis(), millis()};
+    p = {true, conn, 0, false, millis(), millis(), 0};
     break;
   }
   BLEConnection* c = Bluefruit.Connection(conn);
-  if (c) { c->monitorRssi(10); c->requestConnectionParameter(12); }   // 15 ms interval for snappy control
+  if (c) { c->monitorRssi(); c->requestConnectionParameter(12); }   // 15 ms interval for snappy control
   statusDirty = true;
   if (Bluefruit.connected() < MAX_PHONES) Bluefruit.Advertising.start(0);  // let another phone join
 }
@@ -126,22 +130,42 @@ void onConfigWrite(uint16_t conn, BLECharacteristic* chr, uint8_t* data, uint16_
 }
 
 // ---------------------------------------------------------------- battery (XIAO nRF52840: divider on P0.31, enabled by P0.14 low)
+// A LiPo's voltage isn't linear with charge, so map it through a typical discharge curve.
+// The motor pulls the voltage down while it runs, so readings taken under load are only trusted if they're lower for a while.
+static const uint16_t LIPO_MV[]  = {4200,4150,4110,4080,4020,3980,3950,3910,3870,3850,3840,3820,3800,3790,3770,3750,3730,3710,3690,3610,3300};
+static const uint8_t  LIPO_PCT[] = { 100,  95,  90,  85,  80,  75,  70,  65,  60,  55,  50,  45,  40,  35,  30,  25,  20,  15,  10,   5,   0};
+uint8_t lipoPct(uint16_t mv) {
+  if (mv >= LIPO_MV[0]) return 100;
+  for (uint8_t i = 1; i < sizeof(LIPO_MV) / 2; i++)
+    if (mv >= LIPO_MV[i]) return LIPO_PCT[i] + (uint32_t)(LIPO_PCT[i-1] - LIPO_PCT[i]) * (mv - LIPO_MV[i]) / (LIPO_MV[i-1] - LIPO_MV[i]);
+  return 0;
+}
 void readBattery() {
 #if defined(PIN_VBAT) && defined(VBAT_ENABLE)
   static uint32_t last = 0;
-  if (last && millis() - last < 10000) return;
+  static float smooth = 0;
+  if (last && millis() - last < 2000) return;
   last = millis();
+  bool chg = digitalRead(PIN_CHG) == LOW;
+  if (chg != charging) { charging = chg; statusDirty = true; }
   digitalWrite(VBAT_ENABLE, LOW);
   analogReference(AR_INTERNAL_2_4);
   analogReadResolution(12);
+  delayMicroseconds(100);
   uint32_t sum = 0;
-  for (int i = 0; i < 8; i++) sum += analogRead(PIN_VBAT);
+  for (int i = 0; i < 16; i++) sum += analogRead(PIN_VBAT);
   analogReference(AR_DEFAULT);
-  float v = (sum / 8.0f) / 4095.0f * 2.4f * (1510.0f / 510.0f);   // 1M / 510k divider
-  battMv = (uint16_t)(v * 1000);
-  int pct;
-  if (battMv < 2500) pct = 255;               // no battery, running from USB
-  else pct = constrain((int)((v - 3.3f) / (4.15f - 3.3f) * 100.0f), 0, 100);
+  float mv = (sum / 16.0f) / 4095.0f * 2400.0f * (1510.0f / 510.0f);   // 1M / 510k divider
+  if (mv < 2500 || mv > 4400) {               // nothing on the battery pads: running from USB
+    smooth = 0; battMv = (uint16_t)mv;
+    if (battPct != 255) { battPct = 255; statusDirty = true; }
+    return;
+  }
+  if (motorOut > 0.05f) mv += 120 * motorOut;  // rough allowance for the sag while the motor runs
+  smooth = smooth == 0 ? mv : smooth * 0.8f + mv * 0.2f;
+  battMv = (uint16_t)smooth;
+  uint8_t pct = lipoPct(battMv);
+  if (battPct != 255 && battPct <= 100 && !charging && pct > battPct && pct - battPct < 5) pct = battPct;  // don't creep up while discharging
   if (pct != battPct) { battPct = pct; statusDirty = true; }
 #endif
 }
@@ -189,6 +213,20 @@ void writeMotor(float x) {
 #endif
 }
 
+// one RSSI reading is noisy (±10 dB), so average ~20 readings per phone
+void sampleRssi() {
+  static uint32_t last = 0;
+  if (millis() - last < 100) return;
+  last = millis();
+  for (auto &p : phones) {
+    if (!p.used) continue;
+    BLEConnection* c = Bluefruit.Connection(p.conn);
+    int8_t r = c ? c->getRssi() : 0;
+    if (r >= 0 || r < -110) continue;
+    p.rssi = p.rssi == 0 ? r : p.rssi * 0.9f + r * 0.1f;
+  }
+}
+
 void sendStatus(bool force) {
   static uint32_t last = 0;
   if (!force && millis() - last < 2000) return;   // refresh signal strength every 2 s
@@ -197,13 +235,13 @@ void sendStatus(bool force) {
   uint8_t count = Bluefruit.connected();
   for (auto &p : phones) {
     if (!p.used) continue;
-    BLEConnection* c = Bluefruit.Connection(p.conn);
-    int8_t rssi = c ? c->getRssi() : 0;
+    int8_t rssi = (int8_t)(p.rssi - 0.5f);   // rounds the negative dBm value
     bool driving = driverConn == -2 ? p.running : driverConn == (int16_t)p.conn || driverConn == -1;
-    uint8_t buf[5] = {count, (uint8_t)(driving ? 1 : 0), haltCount, (uint8_t)rssi, battPct};
+    uint8_t buf[8] = {count, (uint8_t)(driving ? 1 : 0), haltCount, (uint8_t)rssi, battPct,
+                      (uint8_t)(charging ? 1 : 0), (uint8_t)(battMv & 0xff), (uint8_t)(battMv >> 8)};
     if (chrStatus.notifyEnabled(p.conn)) chrStatus.notify(p.conn, buf, sizeof(buf));
   }
-  uint8_t def[5] = {count, 1, haltCount, 0, battPct};
+  uint8_t def[8] = {count, 1, haltCount, 0, battPct, (uint8_t)(charging ? 1 : 0), (uint8_t)(battMv & 0xff), (uint8_t)(battMv >> 8)};
   chrStatus.write(def, sizeof(def));              // value returned to plain reads
 }
 
@@ -241,6 +279,7 @@ void setup() {
   pinMode(LED_RED, OUTPUT); pinMode(LED_GREEN, OUTPUT); pinMode(LED_BLUE, OUTPUT);
   digitalWrite(LED_RED, HIGH); digitalWrite(LED_GREEN, HIGH); digitalWrite(LED_BLUE, HIGH);
 #endif
+  pinMode(PIN_CHG, INPUT_PULLUP);
 #if defined(VBAT_ENABLE)
   pinMode(VBAT_ENABLE, OUTPUT);
   digitalWrite(VBAT_ENABLE, LOW);    // keep low: protects P0.31 from full battery voltage
@@ -268,7 +307,7 @@ void setup() {
 
   chrStatus.setProperties(CHR_PROPS_READ | CHR_PROPS_NOTIFY);
   chrStatus.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
-  chrStatus.setMaxLen(5);
+  chrStatus.setMaxLen(8);
   chrStatus.begin();
 
   Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
@@ -293,6 +332,7 @@ void loop() {
   lastMs = now;
 
   readBattery();
+  sampleRssi();
   float target = Bluefruit.connected() ? targetLevel() : 0;
   if (LOW_BATT_MV && battMv >= 2500 && battMv < LOW_BATT_MV) target = 0;
 
