@@ -248,7 +248,7 @@ void setup() {
 
   Bluefruit.begin(MAX_PHONES, 0);
   Bluefruit.setName(TOY_NAME);
-  Bluefruit.setTxPower(4);
+  Bluefruit.setTxPower(8);                    // +8 dBm, the most the nRF52840 radio can send
   Bluefruit.Periph.setConnectCallback(onConnect);
   Bluefruit.Periph.setDisconnectCallback(onDisconnect);
 
