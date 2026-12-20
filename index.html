@@ -82,6 +82,8 @@ video{width:200px;border-radius:8px;background:#000}
 #meterWrap{background:var(--panel);border-radius:14px;padding:10px;margin-bottom:12px;position:relative}
 #meter{width:100%;height:84px;display:block}
 .gMeter{background:var(--panel);border-radius:12px;padding:6px 8px;margin-top:10px;position:relative;flex:0 0 auto}.gMeter canvas{width:100%;height:58px;display:block}.gmLbl{position:absolute;right:10px;top:5px;font-size:12px;color:var(--mut);background:#0d1b2ccc;padding:1px 7px;border-radius:7px}.gmLbl b{font-weight:650}
+#pnl-reactive .row .chips{flex:1 1 100%;min-width:0}
+.sub2{background:var(--panel2);border-radius:12px;padding:10px 12px;margin:10px 0}.sub2 .row .btn{padding:6px 10px}
 #vidWrap{position:relative;margin:10px 0;border-radius:10px;overflow:hidden;background:#000;touch-action:none;user-select:none;cursor:crosshair}#vidWrap video{display:block;width:100%;max-height:240px;object-fit:contain;pointer-events:none}
 #roiBox{position:absolute;border:2px solid #ffd34a;box-shadow:0 0 0 2000px #0007;pointer-events:none}#roiReset{position:absolute;right:6px;bottom:6px;padding:4px 10px;font-size:12px}#rInfo{position:absolute;left:8px;top:6px;font-size:12px;color:#ffd34a;font-weight:650}
 #meterLbl{position:absolute;right:16px;top:10px;color:var(--mut);font-size:12px}
@@ -206,7 +208,7 @@ details>summary{margin-bottom:8px}
   </div>
   <div class="card hide" id="pnl-reactive">
     <h3>Sync to music, movies and games</h3>
-    <div class="row"><b>Quick setup</b><div class="chips"><button class="chip" data-rpre="music">🎵 Music</button><button class="chip" data-rpre="movie">🎬 Movie</button><button class="chip" data-rpre="game">🎮 Game</button></div></div>
+    <div class="row"><b>Quick setup</b><div class="chips"><button class="chip" data-rpre="music">🎵 Music</button><button class="chip" data-rpre="movie">🎬 Movie</button><button class="chip" data-rpre="game">🎮 Game</button><button class="chip" data-rpre="rhythm">〰 Rhythm</button><button class="chip" data-rpre="script">📜 Script</button></div></div>
     <div class="row">
       <button class="btn pri" id="capStart">Share screen or tab</button>
       <button class="btn" id="micStart">Use microphone</button>
@@ -214,9 +216,19 @@ details>summary{margin-bottom:8px}
     </div>
     <div class="note">On a computer, share the tab or screen with the movie or game and tick “Share audio”. Then drag a box on the preview around the part of the screen to follow. On a phone, use the microphone and play music (Spotify etc.) out loud. The beat comes through clearly.</div>
     <div id="vidWrap" class="hide"><video id="vid" muted playsinline></video><div id="roiBox"></div><button class="btn" id="roiReset">Whole screen</button><span id="rInfo"></span></div>
+    <div class="sub2" id="fsBox">
+      <div class="row" style="margin-top:0"><b>📜 Script file</b><button class="btn" id="fsLoad">Load .funscript</button><input type="file" id="fsFile" accept=".funscript,.json,application/json" class="hide"></div>
+      <div class="note" id="fsName"></div>
+      <div class="row"><button class="btn pri" id="fsPlay" disabled>▶ Start script</button><span class="note" id="fsTime"></span></div>
+      <input type="range" id="fsSeek" min="0" max="1000" value="0" disabled style="width:100%">
+      <div class="row"><span class="note">Timing</span><button class="btn" data-fsoff="-1000" disabled>⏪ 1 s</button><button class="btn" data-fsoff="-100" disabled>⏪ 0.1</button><button class="btn" data-fsoff="100" disabled>0.1 ⏩</button><button class="btn" data-fsoff="1000" disabled>1 s ⏩</button><button class="btn" id="fsAuto" disabled>✨ Auto line-up</button></div>
+      <div class="row"><div class="grow"><div class="note">Toy follows</div><select id="fsMap"><option value="speed">Stroke speed (best for vibration)</option><option value="pos">Stroke position</option></select></div></div>
+      <label class="ck"><input type="checkbox" id="fsFreeze" checked> Pause the script when the shared video pauses</label>
+      <div class="note">Start the video and tap Start script at the same moment, or drag the slider to the video’s time. If the toy runs ahead or behind, nudge the timing. ✨ Auto line-up compares the script with the movement inside your box and fixes the timing for you (let it play ~20 s first).</div>
+    </div>
     <div class="row">
       <div class="grow"><div class="note">Follow</div>
-        <select id="rSrc"><option value="music">🎵 Beat (music)</option><option value="action">🎬 Action: motion, flashes and hits</option><option value="max">Louder of audio and motion</option><option value="avg">Average of both</option><option value="audio">Audio volume only</option><option value="motion">On-screen motion only</option></select></div>
+        <select id="rSrc"><option value="rhythm">〰 Rhythm: follow the back-and-forth in the box</option><option value="script">📜 Script file</option><option value="music">🎵 Beat (music)</option><option value="action">🎬 Action: motion, flashes and hits</option><option value="max">Louder of audio and motion</option><option value="avg">Average of both</option><option value="audio">Audio volume only</option><option value="motion">On-screen motion only</option></select></div>
       <div class="grow"><div class="note">Audio range</div>
         <select id="rBand"><option value="full">Everything</option><option value="bass">Bass and thumps</option><option value="voice">Voices</option><option value="high">Highs and sharp sounds</option></select></div>
     </div>
@@ -466,6 +478,7 @@ function capStop(){
   if(cap.stream)cap.stream.getTracks().forEach(t=>t.stop());
   if(cap.actx)cap.actx.close().catch(()=>{});
   if(cap.frame){try{cap.frame.close()}catch(e){}}if(cap.reader){cap.reader.cancel().catch(()=>{})}
+  rhythmReset();cap.chgT=0;
   Object.assign(cap,{stream:null,actx:null,an:null,flt:null,prev:null,a:0,m:0,ay:0,my:0,an2:null,beat:0,flash:0,lum:-1,ibi:[],bpm:0,frame:null,reader:null});
   $('vid').srcObject=null;$('vidWrap').classList.add('hide');$('capStart').disabled=false;$('micStart').disabled=false;$('capStop').disabled=true;
 }
@@ -498,14 +511,19 @@ function sampleCapture(){
     lum/=L.length*255;
     cap.flash=Math.max(cap.flash*.85,cap.lum>=0?clamp((lum-cap.lum-.03)*7):0);cap.lum=lum;   // sudden brightening: explosions, muzzle flashes, hits
     if(cap.prev){let s=0;for(let j=0;j<L.length;j++)s+=Math.abs(L[j]-cap.prev[j]);const diff=s/L.length/255;
+      if(diff>0){cap.chgT=performance.now();cap.newF=true}
       if(diff===0&&performance.now()-(cap.mT||0)<200)return;   // same frame as last time: keep the last reading
       cap.mT=performance.now();cap.mPk=Math.max(diff,cap.mPk*.9985,.008);cap.m=R.auto?diff/cap.mPk:clamp(diff*25)}
+    const isNew=!cap.prev||cap.newF;cap.newF=false;
     cap.prev=L;
+    if(isNew)rhythmFrame(fr||v,o,vw,vh,performance.now());
   }
 }
 function reactVal(){
   const R=S.r;let x;
-  if(R.src==='music')x=Math.max(cap.beat,cap.a*.4);
+  if(R.src==='script')x=scriptLevel(performance.now());
+  else if(R.src==='rhythm')x=rhy.lvl;
+  else if(R.src==='music')x=Math.max(cap.beat,cap.a*.4);
   else if(R.src==='action')x=Math.max(cap.m,cap.flash,cap.beat*.8,cap.a*.4);
   else if(R.src==='audio')x=cap.a;else if(R.src==='motion')x=cap.m;
   else if(R.src==='avg')x=(cap.a+cap.m)/2;else x=Math.max(cap.a,cap.m);
@@ -533,7 +551,7 @@ function pipeline(dt,P,R,local,canShuffle){
   let x;
   if(P.mode==='manual')x=P.manual;
   else if(P.mode==='pattern')x=patternVal(R.t/8,P);
-  else if(P.mode==='reactive')x=local?(cap.stream||!synced()?reactVal():sync.remoteLive):P.live;
+  else if(P.mode==='reactive')x=local?(cap.stream||sc.playing||!synced()?reactVal():sync.remoteLive):P.live;
   else{const d=M[P.mode]||M.sine;const st=R.st[P.mode]||(R.st[P.mode]={});x=d.fn(R.t/d.period,st,dt)}
   x=Math.pow(clamp(x),P.gamma);
   x=P.min+(P.max-P.min)*x;
@@ -568,7 +586,9 @@ function initRoi(){
   document.querySelectorAll('[data-rpre]').forEach(b=>b.onclick=()=>{
     const P={music:{src:'music',band:'bass',gain:1.2,gate:.05,attack:.95,release:.22,auto:true},
              movie:{src:'action',band:'full',gain:1.3,gate:.08,attack:.6,release:.12,auto:true},
-             game:{src:'action',band:'full',gain:1.6,gate:.05,attack:.95,release:.25,auto:true}}[b.dataset.rpre];
+             game:{src:'action',band:'full',gain:1.6,gate:.05,attack:.95,release:.25,auto:true},
+             rhythm:{src:'rhythm',band:'full',gain:1.2,gate:.04,attack:.8,release:.3,auto:true},
+             script:{src:'script',band:'full',gain:1,gate:0,attack:1,release:.6,auto:true}}[b.dataset.rpre];
     Object.assign(S.r,P);applyBand();buildSliders();$('rSrc').value=S.r.src;$('rBand').value=S.r.band;$('rAuto').checked=S.r.auto;persist();
     document.querySelectorAll('[data-rpre]').forEach(x=>x.classList.toggle('on',x===b));toast(b.textContent.trim()+' setup loaded');
   });
@@ -897,7 +917,7 @@ function syncTick(now){
   const sig=sharedSig();
   if(!synced()){sync.sig=sig;return}
   if(sig!==sync.sig){sync.sig=sig;sync.ts=sync.ts+1;sync.by=myId;sync.dirty=true}
-  const live=S.mode==='reactive'&&cap.stream;
+  const live=S.mode==='reactive'&&(cap.stream||sc.playing);
   if((sync.dirty&&now-sync.lastTx>100)||now-sync.lastTx>3000||(live&&now-sync.lastTx>120)){
     sync.dirty=false;sync.lastTx=now;
     lkSend({k:'sync',st:sharedState(),ts:sync.ts,by:sync.by,live:live?+(runtime.ry||0).toFixed(3):undefined,name:myName()});
@@ -921,7 +941,7 @@ function syncRecv(d,o){
     const P=cleanP(o.st);['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual'].forEach(k=>S[k]=P[k]);S.shuffle=num(o.st.shuffle,0,120,0);
   }
   S.timer=num(o.st.timer,0,120,0);if(DIFFS[o.st.diff])S.diff=o.st.diff;
-  if(o.st.r&&typeof o.st.r==='object'){const r=o.st.r;Object.assign(S.r,{src:['max','avg','audio','motion','music','action'].includes(r.src)?r.src:S.r.src,
+  if(o.st.r&&typeof o.st.r==='object'){const r=o.st.r;Object.assign(S.r,{src:['max','avg','audio','motion','music','action','rhythm','script'].includes(r.src)?r.src:S.r.src,
     band:['full','bass','voice','high'].includes(r.band)?r.band:S.r.band,auto:!!r.auto,gain:num(r.gain,.3,4,1.3),gate:num(r.gate,0,.6,.06),
     attack:num(r.attack,.05,1,.6),release:num(r.release,.02,1,.18)});applyBand()}
   if(o.st.tgt&&typeof o.st.tgt==='object'){const t={};for(const [k,v] of Object.entries(o.st.tgt).slice(0,40))if(typeof v==='boolean'&&k.length<80)t[k]=v;S.tgt=t}
@@ -1715,6 +1735,124 @@ function drawChess(now,s){
   const score=d>0?'+'+d:d<0?String(d):'even';
   return {big,small,ctl,cls,score};
 }
+/* ------------------------------------------------------------------ rhythm tracking and script files
+   Rhythm: inside the watch box, line up each frame's row and column brightness profiles with the last frame's
+   to measure how far the picture moved up/down or sideways. Summed over time that gives a stroke position,
+   and its speed drives the toy, the same way a script does.
+   Scripts (.funscript): {actions:[{at:ms,pos:0-100}]}. The app can't read a video's clock in another tab,
+   so the script runs on its own clock, which you line up by starting it with the video, dragging the slider,
+   nudging, or Auto line-up (matches the script against the tracked motion). */
+const rcv=document.createElement('canvas');rcv.width=64;rcv.height=64;
+const rctx=rcv.getContext('2d',{willReadFrequently:true});
+const rhy={rows:null,cols:null,ax:0,ay:0,pos:0,v:0,pk:.5,lvl:0,rev:[],dir:0,hist:[],freq:0};
+const sc={acts:[],name:'',dur:0,playing:false,t0:0,pos0:0,auto:false,map:'speed'};
+
+function shift1d(a,b){   // best shift of b against a (in samples), with sub-sample refinement
+  const n=a.length,R=6;let best=0,bs=1e18,errs=[];
+  for(let s=-R;s<=R;s++){let e=0,c=0;for(let i=R;i<n-R;i++){const d=a[i]-b[i+s];e+=d*d;c++}e/=c;errs.push(e);if(e<bs){bs=e;best=s}}
+  const k=best+R;if(k>0&&k<errs.length-1){const l=errs[k-1],m=errs[k],r=errs[k+1],den=l-2*m+r;if(den>0)return best+.5*(l-r)/den}
+  return best;
+}
+function rhythmFrame(src,o,vw,vh,now){
+  try{rctx.drawImage(src,o.x*vw,o.y*vh,Math.max(8,o.w*vw),Math.max(8,o.h*vh),0,0,64,64)}catch(e){return}
+  const d=rctx.getImageData(0,0,64,64).data,rows=new Float32Array(64),cols=new Float32Array(64);
+  for(let y=0;y<64;y++)for(let x=0;x<64;x++){const i=(y*64+x)*4,l=d[i]*.3+d[i+1]*.6+d[i+2]*.1;rows[y]+=l;cols[x]+=l}
+  const norm=a=>{let m=0;for(const v of a)m+=v;m/=a.length;for(let i=0;i<a.length;i++)a[i]-=m;return a};
+  norm(rows);norm(cols);
+  if(rhy.rows){
+    const dy=shift1d(rhy.rows,rows),dx=shift1d(rhy.cols,cols);
+    rhy.ay=rhy.ay*.95+Math.abs(dy)*.05;rhy.ax=rhy.ax*.95+Math.abs(dx)*.05;
+    const dmv=rhy.ay>=rhy.ax?dy:dx;                      // follow whichever direction moves most
+    rhy.pos+=dmv;rhy.pos*=.98;                           // slowly re-centre so drift doesn't build up
+    const sp=Math.abs(dmv);
+    rhy.pk=Math.max(sp,rhy.pk*.997,.25);
+    rhy.v=rhy.v*.6+sp*.4;
+    rhy.lvl=clamp(rhy.v/rhy.pk);
+    const dir=dmv>.15?1:dmv<-.15?-1:0;
+    if(dir&&dir!==rhy.dir){if(rhy.dir)rhy.rev.push(now);rhy.dir=dir}
+    while(rhy.rev.length&&now-rhy.rev[0]>4000)rhy.rev.shift();
+    rhy.freq=rhy.rev.length>2?rhy.rev.length/2/4:0;      // two direction changes per stroke
+    rhy.hist.push({t:now,v:sp,p:rhy.pos,st:scTime(now)});while(rhy.hist.length&&now-rhy.hist[0].t>40000)rhy.hist.shift();
+  }
+  rhy.rows=rows;rhy.cols=cols;
+}
+function rhythmReset(){Object.assign(rhy,{rows:null,cols:null,ax:0,ay:0,pos:0,v:0,pk:.5,lvl:0,rev:[],dir:0,hist:[],freq:0})}
+
+/* ---- scripts */
+function scLoad(text,name){
+  let j;try{j=JSON.parse(text)}catch(e){toast('That file isn’t a script (.funscript)');return false}
+  const a=(Array.isArray(j)?j:j&&j.actions)||[];
+  const acts=a.map(x=>({at:+x.at,pos:+x.pos})).filter(x=>Number.isFinite(x.at)&&Number.isFinite(x.pos)&&x.at>=0).sort((p,q)=>p.at-q.at);
+  if(acts.length<2){toast('No movements found in that script');return false}
+  if(j&&j.inverted)acts.forEach(x=>x.pos=100-x.pos);
+  acts.forEach(x=>x.pos=Math.min(100,Math.max(0,x.pos)));
+  Object.assign(sc,{acts,name:String(name||'script').slice(0,60),dur:acts[acts.length-1].at,playing:false,pos0:0,t0:0,auto:false});
+  try{if(text.length<1500000)localStorage.setItem('toyScript',JSON.stringify({name:sc.name,acts}))}catch(e){}
+  renderScript();return true;
+}
+function scTime(now){return !sc.acts.length?0:sc.playing?sc.pos0+(now-sc.t0):sc.pos0}
+function scSeg(t){   // index of the action at or before t
+  const A=sc.acts;let lo=0,hi=A.length-1;if(t<=A[0].at)return -1;if(t>=A[hi].at)return hi;
+  while(hi-lo>1){const m=(lo+hi)>>1;if(A[m].at<=t)lo=m;else hi=m}return lo;
+}
+function scPos(t){const A=sc.acts,i=scSeg(t);if(i<0)return A[0].pos;if(i>=A.length-1)return A[A.length-1].pos;const a=A[i],b=A[i+1];return a.pos+(b.pos-a.pos)*(t-a.at)/Math.max(1,b.at-a.at)}
+function scSpeed(t){const A=sc.acts,i=scSeg(t);if(i<0||i>=A.length-1)return 0;const a=A[i],b=A[i+1];if(b.at-a.at>3000)return 0;return Math.abs(b.pos-a.pos)/Math.max(1,b.at-a.at)*1000}   // position units per second
+function scriptLevel(now){
+  if(!sc.acts.length)return 0;const t=scTime(now);
+  if(sc.map==='pos')return scPos(t)/100;
+  return clamp(scSpeed(t)/300);    // ~300 units/s (a brisk full stroke every ~0.6 s) = full power
+}
+function scPlay(on){const now=performance.now();if(on===sc.playing)return;sc.pos0=scTime(now);sc.t0=now;sc.playing=on;sc.auto=false;renderScript()}
+function scSeek(ms){const now=performance.now();sc.pos0=Math.max(0,Math.min(sc.dur,ms));sc.t0=now;renderScript()}
+function scTick(now){
+  if(!sc.acts.length)return;
+  // follow the video: frames stopped changing = paused, changing again = playing
+  if($('fsFreeze').checked&&cap.stream&&cap.chgT){
+    const still=now-cap.chgT>1200;
+    if(still&&sc.playing){scPlay(false);sc.auto=true}
+    else if(!still&&sc.auto&&!sc.playing){scPlay(true)}
+  }
+  if(sc.playing&&scTime(now)>sc.dur+2000){scPlay(false);sc.pos0=sc.dur}
+}
+/* compare the script with the tracked motion of the last ~30 s at every offset in ±15 s and keep the best match */
+function scAutoAlign(){
+  if(!sc.acts.length){toast('Load a script first');return}
+  if(!cap.stream){toast('Share the tab with the video first');return}
+  const H=rhy.hist.filter(h=>h.st>0||sc.playing);
+  if(H.length<150||H[H.length-1].t-H[0].t<15000){toast('Let the video and script play for about 20 seconds first, with the box on the action');return}
+  const m=[],step=100;let t=H[0].t,j=0;     // resample the tracked speed to 10 per second
+  while(t<=H[H.length-1].t){while(j<H.length-1&&H[j+1].t<=t)j++;m.push({p:H[j].p,st:H[j].st+(t-H[j].t)*(sc.playing?1:0)});t+=step}
+  // compare the tracked stroke position with the script's position (either direction counts: the camera may be upside down to the script)
+  const corr=o=>{let sx=0,sy=0,sxx=0,syy=0,sxy=0;const n=m.length;for(const q of m){const x=q.p,y=scPos(q.st+o);sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y}
+    const cv=sxy-sx*sy/n,vx=sxx-sx*sx/n,vy=syy-sy*sy/n;return vx>0&&vy>0?Math.abs(cv/Math.sqrt(vx*vy)):0};
+  let best=0,bc=-2;for(let o=-15000;o<=15000;o+=100){const c=corr(o);if(c>bc){bc=c;best=o}}
+  for(let o=best-90;o<=best+90;o+=10){const c=corr(o);if(c>bc){bc=c;best=o}}
+  if(bc<.3){toast('Couldn’t find a clear match. Put the box tightly on the action and try again.');return}
+  const now=performance.now();sc.pos0=scTime(now)+best;sc.t0=now;
+  rhy.hist.forEach(h=>h.st+=best);
+  toast('Lined up: moved the script '+(best>=0?'+':'')+(best/1000).toFixed(1)+' s ('+Math.round(bc*100)+'% match)');renderScript();
+}
+const fmtT=ms=>{const s=Math.max(0,Math.floor(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function renderScript(){
+  const has=sc.acts.length>0,now=performance.now();
+  $('fsName').textContent=has?sc.name+' · '+fmtT(sc.dur):'No script loaded';
+  ['fsPlay','fsSeek','fsAuto'].forEach(id=>$(id).disabled=!has);document.querySelectorAll('[data-fsoff]').forEach(b=>b.disabled=!has);
+  $('fsPlay').textContent=sc.playing?'❚❚ Pause script':sc.auto?'⏸ Paused with the video':'▶ Start script';
+  const t=scTime(now);$('fsTime').textContent=has?fmtT(t)+' / '+fmtT(sc.dur):'';
+  if(has&&document.activeElement!==$('fsSeek'))$('fsSeek').value=Math.round(t/Math.max(1,sc.dur)*1000);
+}
+function initScript(){
+  $('fsLoad').onclick=()=>$('fsFile').click();
+  $('fsFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(scLoad(String(r.result),f.name.replace(/\.(fun)?script$|\.json$/i,''))){S.r.src='script';$('rSrc').value='script';persist();toast('Script loaded. Start the video and tap Start script.')}};r.readAsText(f);e.target.value=''};
+  $('fsPlay').onclick=()=>{scPlay(!sc.playing&&!sc.auto);if(S.r.src!=='script'){S.r.src='script';$('rSrc').value='script';persist()}if(!S.on&&sc.playing)setOn(true)};
+  $('fsSeek').oninput=e=>scSeek(+e.target.value/1000*sc.dur);
+  document.querySelectorAll('[data-fsoff]').forEach(b=>b.onclick=()=>{const now=performance.now(),d=+b.dataset.fsoff;sc.pos0=Math.max(0,scTime(now)+d);sc.t0=now;rhy.hist.forEach(h=>h.st+=d);renderScript()});
+  $('fsAuto').onclick=scAutoAlign;
+  $('fsMap').onchange=e=>{sc.map=e.target.value;lsSet('toyScriptMap',sc.map)};
+  sc.map=localStorage.getItem('toyScriptMap')==='pos'?'pos':'speed';$('fsMap').value=sc.map;
+  try{const j=JSON.parse(localStorage.getItem('toyScript')||'null');if(j&&Array.isArray(j.acts))scLoad(JSON.stringify({actions:j.acts}),j.name)}catch(e){}
+  renderScript();setInterval(renderScript,500);
+}
 
 /* ------------------------------------------------------------------ main loop (worker timer avoids background-tab throttling) */
 const hist=new Array(240).fill(0),phist=new Array(240).fill(0),mhist=new Array(240).fill(0);let pshown=0,mshown=0;
@@ -1728,7 +1866,7 @@ function tick(){
   const now=performance.now(),dt=Math.min(.25,(now-last)/1000);last=now;
   sampleCapture();
   const myLvl=S.on?pipeline(dt,S,runtime,true,S.link?!(synced()&&partner().id<myId):S.edit.startsWith(myId+':')):0;   // in sync, one phone shuffles shared settings; each phone shuffles its own toys
-  tugTick(now,dt);gmTick(now);
+  tugTick(now,dt);gmTick(now);scTick(now);
   const tl=tugActive()?tugLevel(now):gmLevel(now);
   const live=liveToys(),sy=synced();
   let maxOut=0,anySel=false;
@@ -1747,7 +1885,7 @@ function tick(){
   if(now-uiT>400){uiT=now;renderTabs();renderLink();renderBanner();renderTargets();renderToys();renderTug();renderGames();renderPills()}
   hist.push(shown);hist.shift();pshown=tl!==null?partnerGameLevel(now):0;phist.push(pshown);phist.shift();mshown=tl||0;mhist.push(mshown);mhist.shift();
   if(cap.stream){$('barA').style.width=cap.a*100+'%';$('barM').style.width=cap.m*100+'%';$('barB').style.width=cap.beat*100+'%';$('barF').style.width=cap.flash*100+'%';
-    if(now-uiT<30)$('rInfo').textContent=cap.bpm&&now-cap.lastBeat<3000?'♪ about '+cap.bpm+' BPM':''}
+    if(now-uiT<30)$('rInfo').textContent=S.r.src==='rhythm'||S.r.src==='script'?(rhy.freq?'〰 about '+rhy.freq.toFixed(1)+' strokes/s':''):cap.bpm&&now-cap.lastBeat<3000?'♪ about '+cap.bpm+' BPM':''}
 }
 const worker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)'],{type:'text/javascript'})));
 worker.onmessage=tick;
@@ -2128,7 +2266,7 @@ function initLink(){
 platformHelp();
 initLink();
 initTug();
-initGames();initRoi();
+initGames();initRoi();initScript();
 autoToys();
 status();
 requestAnimationFrame(drawMeter);
