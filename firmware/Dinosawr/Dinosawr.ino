@@ -23,15 +23,24 @@
     - Hardware watchdog restarts the board if the code ever hangs (motor pin goes low on reset).
     - Motor is cut below 3.35 V on battery to protect the cell.
 
-  Wiring (change the pins below if yours differ):
-    MOTOR_PIN -> gate of a logic-level N-MOSFET (with a flyback diode across the motor), PWM controls speed.
+  Wiring for a DRV8833 driver (change the pins below if yours differ):
+    XIAO MOTOR_IN1 -> DRV8833 AIN1        DRV8833 AOUT1/AOUT2 -> motor
+    XIAO MOTOR_IN2 -> DRV8833 AIN2        DRV8833 VM  -> battery + (2.7-10.8 V)
+    XIAO GND       -> DRV8833 GND         DRV8833 nSLEEP -> VM through 10k, or to MOTOR_SLEEP below
+  The DRV8833 has its own flyback protection, so no extra diode is needed.
+  Using channel B instead? Wire BIN1/BIN2 to the same XIAO pins. Using both channels in parallel for
+  more current? Join AIN1+BIN1, AIN2+BIN2 and AOUT1+BOUT1, AOUT2+BOUT2.
 */
 #include <bluefruit.h>
 
 // ---------------------------------------------------------------- settings you may change
 #define TOY_NAME        "Dinosawr"   // shows in the app; give a second toy another name, e.g. "Dinosawr Sam"
-#define MOTOR_PIN       D0           // PWM output to the motor driver
-#define MOTOR_INVERT    0            // 1 if your driver is active-low
+#define MOTOR_IN1       D0           // to DRV8833 AIN1
+#define MOTOR_IN2       D1           // to DRV8833 AIN2
+#define MOTOR_SLEEP     -1           // pin to DRV8833 nSLEEP, or -1 if nSLEEP is tied high
+#define MOTOR_REVERSE   0            // 1 spins the motor the other way
+#define SLOW_DECAY      1            // 1 = brake between PWM pulses: smoother and stronger at low speed
+                                     // 0 = coast between pulses: quieter, softer low end
 #define MAX_PHONES      4            // phones that can connect at once
 #define QUIET_MS        4000         // ignore a phone that stopped sending for this long
 #define SLEW_PER_MS     0.004f       // max change of motor output per ms (0.004 = 0 to full in 250 ms)
@@ -159,9 +168,25 @@ float targetLevel() {
   return lvl / 255.0f;
 }
 
+/* DRV8833 one direction:
+   coast mode (fast decay): IN1 = PWM,         IN2 = low
+   brake mode (slow decay): IN1 = high,        IN2 = inverted PWM   (motor runs while IN2 is low)
+   off: both low, so the motor coasts to a stop and the chip draws almost nothing. */
 void writeMotor(float x) {
   uint8_t v = (uint8_t)(constrain(x, 0.0f, 1.0f) * 255.0f + 0.5f);
-  analogWrite(MOTOR_PIN, MOTOR_INVERT ? 255 - v : v);
+  const uint8_t a = MOTOR_REVERSE ? MOTOR_IN2 : MOTOR_IN1;
+  const uint8_t b = MOTOR_REVERSE ? MOTOR_IN1 : MOTOR_IN2;
+#if MOTOR_SLEEP >= 0
+  digitalWrite(MOTOR_SLEEP, v ? HIGH : LOW);       // sleep the driver when idle to save battery
+#endif
+  if (v == 0) { analogWrite(a, 0); analogWrite(b, 0); return; }
+#if SLOW_DECAY
+  analogWrite(a, 255);
+  analogWrite(b, 255 - v);
+#else
+  analogWrite(a, v);
+  analogWrite(b, 0);
+#endif
 }
 
 void sendStatus(bool force) {
@@ -206,7 +231,11 @@ void watchdogFeed() { NRF_WDT->RR[0] = WDT_RR_RR_Reload; }
 
 // ---------------------------------------------------------------- setup / loop
 void setup() {
-  pinMode(MOTOR_PIN, OUTPUT);
+  pinMode(MOTOR_IN1, OUTPUT); pinMode(MOTOR_IN2, OUTPUT);
+  digitalWrite(MOTOR_IN1, LOW); digitalWrite(MOTOR_IN2, LOW);
+#if MOTOR_SLEEP >= 0
+  pinMode(MOTOR_SLEEP, OUTPUT);
+#endif
   writeMotor(0);
 #if USE_LED
   pinMode(LED_RED, OUTPUT); pinMode(LED_GREEN, OUTPUT); pinMode(LED_BLUE, OUTPUT);
