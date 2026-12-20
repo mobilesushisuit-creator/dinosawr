@@ -80,6 +80,7 @@ canvas.ed{width:100%;height:150px;background:var(--panel2);border-radius:10px;to
 video{width:200px;border-radius:8px;background:#000}
 #meterWrap{background:var(--panel);border-radius:14px;padding:10px;margin-bottom:12px;position:relative}
 #meter{width:100%;height:84px;display:block}
+.gMeter{background:var(--panel);border-radius:12px;padding:6px 8px;margin-top:10px;position:relative;flex:0 0 auto}.gMeter canvas{width:100%;height:58px;display:block}.gmLbl{position:absolute;right:10px;top:5px;font-size:12px;color:var(--mut);background:#0d1b2ccc;padding:1px 7px;border-radius:7px}.gmLbl b{font-weight:650}
 #meterLbl{position:absolute;right:16px;top:10px;color:var(--mut);font-size:12px}
 @media (max-width:560px){.sl{grid-template-columns:112px 1fr 46px}}
 .grp{width:100%;color:var(--mut);font-size:13px;margin:8px 0 0}
@@ -252,6 +253,12 @@ details>summary{margin-bottom:8px}
     <div class="note" id="diffNote"></div>
     <div class="note">🛑 <b>Stop</b> on either phone ends any game instantly for both of you, and your Limits always apply.</div>
     <div id="tugAsk"></div><div id="gmAsk"></div>
+    <div class="item"><div class="hd"><b>♟️ Chess</b><button class="btn pri gmGo" data-game="chess" disabled>Challenge</button></div>
+      <div class="note">A full game of chess. Whoever challenges plays white. When you capture a piece, you pick how your partner’s toy punishes them, for as many seconds as the piece is worth: pawn 1, knight 3, bishop 3, rook 5, queen 9. Checkmate gives the loser the game punishment.</div></div>
+    <div class="item"><div class="hd"><b>🎯 Simon says</b><button class="btn pri gmGo" data-game="simon" data-lead="1" disabled>I lead</button><button class="btn gmGo" data-game="simon" data-lead="0" disabled>You lead</button></div>
+      <div class="note">One gives the orders, the other follows: stay still, tap fast, hold on, or hold until told. Do it right and nothing happens. Get it wrong and the punishment kicks in. The leader can also hand out rewards and zaps. The follower can always tap Slow down.</div></div>
+    <div class="item"><div class="hd"><b>🙏 Ask nicely</b><button class="btn pri gmGo" data-game="ask" data-lead="1" disabled>I lead</button><button class="btn gmGo" data-game="ask" data-lead="0" disabled>You lead</button></div>
+      <div class="note">The follower’s toy slowly builds up. Tap Ask to ask for more. The leader decides: Allow gives a full burst, Not yet sets it back a bit, Tease mixes it up. The follower can always tap Slow down.</div></div>
     <div class="item"><div class="hd"><b>🪢 Tug of war</b><button class="btn pri" id="tugChallenge" disabled>Challenge</button><button class="btn hide" id="tugCancel">Cancel</button></div>
       <div class="note">Tap as fast as you can to pull the rope your way. The further you’re being pulled, the stronger your toy runs. The loser gets the punishment (8 s at full on Medium).</div></div>
     <div class="item"><div class="hd"><b>⚡ Quick draw</b><button class="btn pri gmGo" data-game="quick" disabled>Challenge</button></div>
@@ -260,12 +267,6 @@ details>summary{margin-bottom:8px}
       <div class="note">Whoever holds the potato feels their toy heat up the longer they keep it. Tap to throw it back. When it blows, whoever is holding it gets the punishment.</div></div>
     <div class="item"><div class="hd"><b>✋ Hold out</b><button class="btn pri gmGo" data-game="hold" disabled>Challenge</button></div>
       <div class="note">Both press and hold. Both toys climb slowly towards full power. The first to let go gets the punishment. Let go together and you both do.</div></div>
-    <div class="item"><div class="hd"><b>🎯 Simon says</b><button class="btn pri gmGo" data-game="simon" data-lead="1" disabled>I lead</button><button class="btn gmGo" data-game="simon" data-lead="0" disabled>You lead</button></div>
-      <div class="note">One gives the orders, the other follows: stay still, tap fast, hold on, or hold until told. Do it right and nothing happens. Get it wrong and the punishment kicks in. The leader can also hand out rewards and zaps. The follower can always tap Slow down.</div></div>
-    <div class="item"><div class="hd"><b>🙏 Ask nicely</b><button class="btn pri gmGo" data-game="ask" data-lead="1" disabled>I lead</button><button class="btn gmGo" data-game="ask" data-lead="0" disabled>You lead</button></div>
-      <div class="note">The follower’s toy slowly builds up. Tap Ask to ask for more. The leader decides: Allow gives a full burst, Not yet sets it back a bit, Tease mixes it up. The follower can always tap Slow down.</div></div>
-    <div class="item"><div class="hd"><b>♟️ Chess</b><button class="btn pri gmGo" data-game="chess" disabled>Challenge</button></div>
-      <div class="note">A full game of chess. Whoever challenges plays white. When you capture a piece, you pick how your partner’s toy punishes them, for as many seconds as the piece is worth: pawn 1, knight 3, bishop 3, rook 5, queen 9. Checkmate gives the loser the game punishment.</div></div>
     <div class="row hide" id="gmCancelRow"><span class="note" id="gmWait"></span><button class="btn" id="gmCancel">Cancel</button></div>
   </div>
 </section>
@@ -315,6 +316,7 @@ details>summary{margin-bottom:8px}
 <!-- TUG OF WAR GAME -->
 <div id="tugView" class="hide">
   <div id="tugTop"><b id="tugVs"></b><span id="tugTime">0:45</span></div>
+  <div class="gMeter"><canvas id="tugMeter"></canvas><span class="gmLbl" id="tugMeterLbl"></span></div>
   <canvas id="tugCv"></canvas>
   <div id="tugMsg"></div>
   <div id="tugSub"></div>
@@ -325,6 +327,7 @@ details>summary{margin-bottom:8px}
 <!-- OTHER GAMES -->
 <div id="gmView" class="hide">
   <div id="tugTop"><b id="gmTitle"></b><span id="gmScore"></span></div>
+  <div class="gMeter"><canvas id="gmMeter"></canvas><span class="gmLbl" id="gmMeterLbl"></span></div>
   <div id="gmStage"><div id="gmBig"></div><div id="gmSmall"></div></div>
   <div id="gmCtl" class="row"></div>
   <button id="gmBtn"></button>
@@ -1625,7 +1628,12 @@ function drawChess(now,s){
 }
 
 /* ------------------------------------------------------------------ main loop (worker timer avoids background-tab throttling) */
-const hist=new Array(240).fill(0);let shown=0,last=performance.now(),uiT=0;
+const hist=new Array(240).fill(0),phist=new Array(240).fill(0),mhist=new Array(240).fill(0);let pshown=0,mshown=0;
+function partnerGameLevel(now){
+  if(tugActive()){const D=TD_();if(tug.ph==='play')return clamp((.2+.8*Math.pow((1+xMe())/2,1.2))*D.mult);if(tug.ph==='over')return (tug.winner==='me'||tug.winner==='draw')&&now<tug.penUntil?D.penLvl:0;return 0}
+  if(gmActive()&&gm.s)return gm.host||now-gm.stRx<1500?(gm.host?gm.s.lG:gm.s.lH)||0:0;
+  return 0;
+}let shown=0,last=performance.now(),uiT=0;
 const tk=t=>myId+':'+t.key;           // shared key for one of my toys
 function tick(){
   const now=performance.now(),dt=Math.min(.25,(now-last)/1000);last=now;
@@ -1646,7 +1654,7 @@ function tick(){
   lkTick(now,maxOut);
   syncTick(now);
   if(now-uiT>400){uiT=now;renderLink();renderBanner();renderTargets();renderToys();renderTug();renderGames();renderPills()}
-  hist.push(shown);hist.shift();
+  hist.push(shown);hist.shift();pshown=tl!==null?partnerGameLevel(now):0;phist.push(pshown);phist.shift();mshown=tl||0;mhist.push(mshown);mhist.shift();
   if(cap.stream){$('barA').style.width=cap.a*100+'%';$('barM').style.width=cap.m*100+'%'}
 }
 const worker=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),25)'],{type:'text/javascript'})));
@@ -1870,7 +1878,21 @@ function drawMeter(){
   hist.forEach((v,i)=>{const x=i/(hist.length-1)*w,y=h-4-v*(h-10);i?mctx.lineTo(x,y):mctx.moveTo(x,y)});
   mctx.strokeStyle='#27aee6';mctx.lineWidth=2.5*dpr;mctx.stroke();
   $('meterLbl').textContent=Math.round(shown*100)+'%'+(liveToys().length?'':synced()?' · in sync with '+partner().name:' · preview');
-  drawPattern();requestAnimationFrame(drawMeter);
+  drawGameMeter();drawPattern();requestAnimationFrame(drawMeter);
+}
+
+function drawGameMeter(){
+  const id=!$('gmView').classList.contains('hide')?'gm':!$('tugView').classList.contains('hide')?'tug':'';if(!id)return;
+  const cv=$(id+'Meter'),c=cv.getContext('2d'),r=cv.getBoundingClientRect(),dpr=devicePixelRatio||1;
+  if(r.width&&cv.width!==Math.round(r.width*dpr)){cv.width=Math.round(r.width*dpr);cv.height=Math.round(r.height*dpr)}
+  const w=cv.width,h=cv.height,y=v=>h-3*dpr-v*(h-8*dpr),x=i=>i/(hist.length-1)*w;c.clearRect(0,0,w,h);
+  const line=(arr,col,fill)=>{c.beginPath();arr.forEach((v,i)=>i?c.lineTo(x(i),y(v)):c.moveTo(0,y(v)));
+    if(fill){c.lineTo(w,h);c.lineTo(0,h);c.closePath();const g=c.createLinearGradient(0,0,w,0);g.addColorStop(0,col+'00');g.addColorStop(1,col);c.fillStyle=g;c.globalAlpha=.35;c.fill();c.globalAlpha=1;
+      c.beginPath();arr.forEach((v,i)=>i?c.lineTo(x(i),y(v)):c.moveTo(0,y(v)))}
+    c.strokeStyle=col;c.lineWidth=(fill?2.5:2)*dpr;c.stroke()};
+  line(phist,'#ff9fac',false);line(mhist,'#27aee6',true);
+  const nm=id==='gm'?gmPeerName():tugPeerName();
+  setHtml(id+'MeterLbl','<b style="color:#27aee6">You '+Math.round(mshown*100)+'%</b> · <b style="color:#ff9fac">'+esc(nm)+' '+Math.round(pshown*100)+'%</b>');
 }
 
 /* persistence */
