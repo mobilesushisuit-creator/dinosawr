@@ -116,6 +116,16 @@ details>summary{margin-bottom:8px}
 #tugPull small{display:block;font-size:14px;font-weight:600;letter-spacing:0;margin-top:6px;opacity:.75}
 .tugrow{display:flex;gap:10px;margin-top:10px}
 .tugrow button{flex:1}
+#gmView{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));max-width:880px;margin:auto}
+#gmScore{font:700 20px ui-monospace,Menlo,Consolas,monospace;color:var(--ac2)}
+#gmStage{margin:14px 0 4px;border-radius:18px;background:var(--panel);padding:22px 14px;text-align:center;transition:background .12s}
+#gmStage.hot{background:#3a2414}#gmStage.now{background:#5a4210}#gmStage.cool{background:#10293a}
+#gmBig{font-size:30px;font-weight:800;min-height:40px}
+#gmSmall{color:var(--mut);font-size:14px;min-height:20px;margin-top:6px}
+#gmBtn{flex:1;margin-top:12px;border:0;border-radius:22px;background:radial-gradient(circle at 50% 40%,#3cc3f7,#1a7fb0);color:#04202f;font-family:inherit;font-size:30px;font-weight:800;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;min-height:180px}
+#gmBtn:active,#gmBtn.down{filter:brightness(1.15);transform:scale(.985)}
+#gmBtn.hot{background:radial-gradient(circle at 50% 40%,#ffb36b,#d9612a)}
+#gmBtn:disabled{background:var(--panel2);color:var(--mut)}
 @media (pointer:coarse){textarea,select,input[type=text]{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -216,11 +226,18 @@ details>summary{margin-bottom:8px}
   </div>
 
   <div class="card" id="tugCard">
-    <h3>🪢 Tug of war</h3>
-    <div class="note">Tap as fast as you can to pull the rope your way. The further you’re being pulled, the stronger your own toy runs. Whoever loses gets 8 seconds at full power.</div>
-    <div id="tugAsk"></div>
-    <div class="row"><button class="btn pri big" id="tugChallenge" disabled>Challenge your partner</button><button class="btn hide" id="tugCancel">Cancel</button></div>
+    <h3>🎮 Games</h3>
     <div class="note" id="tugNote"></div>
+    <div id="tugAsk"></div><div id="gmAsk"></div>
+    <div class="item"><div class="hd"><b>🪢 Tug of war</b><button class="btn pri" id="tugChallenge" disabled>Challenge</button><button class="btn hide" id="tugCancel">Cancel</button></div>
+      <div class="note">Tap as fast as you can to pull the rope your way. The further you’re being pulled, the stronger your toy runs. The loser gets 8 seconds at full power.</div></div>
+    <div class="item"><div class="hd"><b>⚡ Quick draw</b><button class="btn pri gmGo" data-game="quick" disabled>Challenge</button></div>
+      <div class="note">Wait for NOW, then tap first. Tap too early and you lose the round. Every lost round buzzes your toy. First to 3 wins, and the loser gets 8 seconds at full power.</div></div>
+    <div class="item"><div class="hd"><b>🥔 Hot potato</b><button class="btn pri gmGo" data-game="potato" disabled>Challenge</button></div>
+      <div class="note">Whoever holds the potato feels their toy heat up the longer they keep it. Tap to throw it back. When it blows, whoever is holding it gets 8 seconds at full power.</div></div>
+    <div class="item"><div class="hd"><b>✋ Hold out</b><button class="btn pri gmGo" data-game="hold" disabled>Challenge</button></div>
+      <div class="note">Both press and hold. Both toys climb slowly towards full power. The first to let go loses and gets 6 more seconds at full.</div></div>
+    <div class="row hide" id="gmCancelRow"><span class="note" id="gmWait"></span><button class="btn" id="gmCancel">Cancel</button></div>
   </div>
 </section>
 
@@ -273,7 +290,15 @@ details>summary{margin-bottom:8px}
   <div id="tugMsg"></div>
   <div id="tugSub"></div>
   <button id="tugPull">PULL<small>tap fast</small></button>
-  <div class="tugrow"><button class="btn hide" id="tugAgain">Rematch</button><button class="btn" id="tugLeave">Leave game</button><button class="btn" style="background:var(--red);color:#fff;border:0" id="tugStop">■ Stop</button></div>
+  <div class="tugrow"><button class="btn hide" id="tugAgain">Rematch</button><button class="btn" id="tugLeave">Leave game</button><button class="btn" style="background:#3b1820;color:#ff9fac;border:1px solid #e5384f66" id="tugStop">■ Stop</button></div>
+</div>
+
+<!-- OTHER GAMES -->
+<div id="gmView" class="hide">
+  <div id="tugTop"><b id="gmTitle"></b><span id="gmScore"></span></div>
+  <div id="gmStage"><div id="gmBig"></div><div id="gmSmall"></div></div>
+  <button id="gmBtn"></button>
+  <div class="tugrow"><button class="btn hide" id="gmAgain">Rematch</button><button class="btn" id="gmLeave">Leave game</button><button class="btn" style="background:#3b1820;color:#ff9fac;border:1px solid #e5384f66" id="gmStop">■ Stop</button></div>
 </div>
 
 <div class="bar" id="bar"><button class="go" id="bGo">▶ START</button><button class="stop" id="bStop">■ STOP</button></div>
@@ -730,9 +755,10 @@ function lkHandle(o){
     if(!wasOnline||d.allow!==was)sync.lastTx=0;
   }
   else if(o.k==='sync')syncRecv(d,o);
-  else if(o.k==='stop'){lk.devs.forEach(x=>x.on=false);setOn(false);haltAll();tugAbort(d.name+' pressed stop',true);toast(d.name+' pressed stop')}
-  else if(o.k==='bye'){d.seen=0;d.on=false;tugAbort(d.name+' left',true)}
+  else if(o.k==='stop'){lk.devs.forEach(x=>x.on=false);setOn(false);haltAll();tugAbort(d.name+' pressed stop',true);gmAbort('',true);toast(d.name+' pressed stop')}
+  else if(o.k==='bye'){d.seen=0;d.on=false;tugAbort(d.name+' left',true);gmAbort(d.name+' left',true)}
   else if(o.k==='tug')tugMsg(d,o);
+  else if(o.k==='gm')gmMsg(d,o);
   status();
 }
 function lkAllowed(){return lk.key&&$('lkAllow').checked&&!lk.paused}
@@ -766,7 +792,7 @@ function syncRecv(d,o){
   if(typeof o.live==='number')sync.remoteLive=clamp(o.live);
   const ts=+o.ts||0,by=String(o.by||'');
   if(!(ts>sync.ts||(ts===sync.ts&&by>sync.by))){if(sharedSig()!==JSON.stringify(o.st))sync.lastTx=0;return}   // they're behind: answer right away
-  const before=sharedState();
+  const before=JSON.parse(sharedSig());
   const P=cleanP(o.st);
   ['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual'].forEach(k=>S[k]=P[k]);
   const num=(v,a,b,d)=>{v=+v;return Number.isFinite(v)?Math.min(b,Math.max(a,v)):d};
@@ -790,7 +816,7 @@ function syncRecv(d,o){
     else if(JSON.stringify(before.pattern)!==JSON.stringify(S.pattern))what='changed the drawn pattern';
     else if(JSON.stringify(before.tgt)!==JSON.stringify(S.tgt))what='changed which toys play';
     else if(before.manual!==S.manual)what='';
-    else what='changed the settings';
+    else if(JSON.stringify(before)!==sharedSig())what='changed the settings';
     if(what){sync.last={name:d.name,what,t:performance.now()};toast(d.name+' '+what)}
   }
   refreshControls();persist();
@@ -821,7 +847,7 @@ async function lkJoin(text){
 function lkForget(){
   if(!lk.key){toast('This phone isn’t paired');return}
   if(!confirm('Unpair this phone? You’ll need a new pairing link to connect again.'))return;
-  lkSend({k:'bye',name:myName()});tugAbort('',false);
+  lkSend({k:'bye',name:myName()});tugAbort('',false);gmAbort('',false);
   setTimeout(()=>{lkStop();lsSet('toyPairKey',null);status();goTab('tog')},300);
 }
 function copyText(t){
@@ -842,6 +868,7 @@ function tugSend(a,extra){lkSend(Object.assign({k:'tug',a,g:tug.g,name:myName()}
 function tugReset(){Object.assign(tug,{x:0,taps:[],myCount:0,their:[],theirCount:0,myRate:0,theirRate:0,winner:null,penUntil:0,rem:TUG_DUR,cd:0})}
 function tugChallenge(){
   const p=partner();if(!p){toast('Your partner needs to have the app open');return}
+  if(gm.ph!=='idle'&&gm.ph!=='over'){toast('Finish the current game first');return}
   tugReset();tug.ph='inviting';tug.host=true;tug.peer=p.id;tug.g=b64u(rnd8(6));tug.askT=performance.now();
   tugSend('inv');renderTug();
 }
@@ -861,7 +888,7 @@ function tugAbort(reason,fromRemote){
 function tugMsg(d,o){
   const now=performance.now();
   if(o.a==='inv'){
-    if(tug.ph!=='idle'&&!(tug.ph==='over')){tugSend('dec');return}
+    if((tug.ph!=='idle'&&tug.ph!=='over')||(gm.ph!=='idle'&&gm.ph!=='over')){tug.g=String(o.g||'');tugSend('dec');return}
     const wasOn=tugActive();
     tugReset();tug.ph='invited';tug.host=false;tug.peer=d.id;tug.g=String(o.g||'');tug.askT=now;
     toast(d.name+' challenges you to tug of war!');renderTug();if(wasOn)goTab('tog');return;
@@ -927,21 +954,20 @@ function tugTick(now,dt){
 /* ---- tug UI */
 function renderTug(){
   const p=partner(),busy=tug.ph!=='idle';
-  $('tugChallenge').disabled=!p||busy;
-  $('tugChallenge').textContent=p?'Challenge '+p.name:'Challenge your partner';
+  $('tugChallenge').disabled=!p||busy||gm.ph!=='idle'&&gm.ph!=='over';
   $('tugCancel').classList.toggle('hide',tug.ph!=='inviting');
   let note='';
   if(!lk.key)note='Pair with your partner first (above).';
   else if(!p)note='Your partner needs to have the app open.';
-  else if(tug.ph==='inviting')note='Waiting for '+tugPeerName()+' to accept…';
+  else if(tug.ph==='inviting')note='Waiting for '+tugPeerName()+' to accept tug of war…';
   else if(!liveToys().length)note='Tip: connect your toy on the Toys tab first, or you’ll only see the game.';
   $('tugNote').textContent=note;
   const ask=tug.ph==='invited'?'<div class="ask"><b>'+esc(tugPeerName())+'</b> challenges you to tug of war! <div class="row"><button class="btn pri" id="tugYes">Play</button><button class="btn" id="tugNo">Not now</button></div></div>':'';
   if($('tugAsk').dataset.h!==ask){$('tugAsk').dataset.h=ask;$('tugAsk').innerHTML=ask}
-  $('togBadge').classList.toggle('hide',tug.ph!=='invited');
+  $('togBadge').classList.toggle('hide',tug.ph!=='invited'&&gm.ph!=='invited');
   const show=tugActive();
   $('tugView').classList.toggle('hide',!show);
-  document.body.style.overflow=show?'hidden':'';
+  if(show)document.body.style.overflow='hidden';else if(!gmActive())document.body.style.overflow='';
   if(show){
     $('tugVs').textContent='You vs '+tugPeerName();
     $('tugAgain').classList.toggle('hide',tug.ph!=='over');
@@ -993,6 +1019,225 @@ function initTug(){
   addEventListener('keydown',e=>{if(tugActive()&&['Enter','ArrowUp','ArrowLeft','ArrowRight','KeyJ','KeyF','KeyK','KeyD'].includes(e.code)){e.preventDefault();if(!e.repeat)tugTap()}});
 }
 
+/* ------------------------------------------------------------------ more mini games (quick draw, hot potato, hold out)
+   Same idea as tug of war: the challenger's phone ("host") runs the game and sends the state ~8 times a second,
+   including the level for each player's toys (lH for the host, lG for the guest). The other phone sends its taps. */
+const GAMES={quick:'⚡ Quick draw',potato:'🥔 Hot potato',hold:'✋ Hold out'};
+const gm={ph:'idle',type:'',host:false,peer:null,g:'',rx:0,tx:0,askT:0,s:null,stRx:0,inp:{},lastP:0,down:false,goSeenR:-1,goT:0,myRt:null};
+const gmActive=()=>gm.ph==='play'||gm.ph==='over';
+const gmPeerName=()=>((lk.devs.get(gm.peer)||{}).name)||'Partner';
+const anyGame=()=>tug.ph!=='idle'||gm.ph!=='idle';
+function gmSend(a,extra){lkSend(Object.assign({k:'gm',a,g:gm.g,t:gm.type,name:myName()},extra||{}))}
+function gmChallenge(type){
+  const p=partner();if(!p){toast('Your partner needs to have the app open');return}
+  if(tug.ph!=='idle'||(gm.ph!=='idle'&&gm.ph!=='over')){toast('Finish the current game first');return}
+  Object.assign(gm,{ph:'inviting',type,host:true,peer:p.id,g:b64u(rnd8(6)),askT:performance.now(),s:null,inp:{},lastP:0,down:false});
+  gmSend('inv');renderGames();
+}
+function gmAccept(){
+  if(gm.ph!=='invited')return;
+  Object.assign(gm,{ph:'play',host:false,rx:performance.now(),stRx:0,inp:{p:0,hold:0,rt:null,r:-1},goSeenR:-1,myRt:null});
+  setOn(false);gmSend('acc');renderGames();
+}
+function gmAbort(reason,fromRemote){
+  if(gm.ph==='idle')return;
+  if(!fromRemote&&gm.g)gmSend('end');
+  const was=gmActive();gm.ph='idle';gm.g='';renderGames();
+  if(was)toys.forEach(t=>t.send(0,true,{running:false}));
+  if(reason)toast(reason);
+}
+function gmMsg(d,o){
+  const now=performance.now();
+  if(o.a==='inv'){
+    if(tug.ph!=='idle'||(gm.ph!=='idle'&&gm.ph!=='over')||!GAMES[o.t]){gm.g=String(o.g||'');gmSend('dec');return}
+    const wasOn=gmActive();
+    Object.assign(gm,{ph:'invited',type:o.t,host:false,peer:d.id,g:String(o.g||''),askT:now,s:null});
+    toast(d.name+' challenges you to '+GAMES[o.t].replace(/^\S+ /,'')+'!');renderGames();if(wasOn)goTab('tog');return;
+  }
+  if(o.g!==gm.g||d.id!==gm.peer)return;
+  gm.rx=now;
+  if(gm.host){
+    if(o.a==='acc'&&gm.ph==='inviting'){setOn(false);gm.ph='play';gm.s=gmInit(gm.type,now);gm.tx=0;renderGames()}
+    else if(o.a==='dec'){gm.ph='idle';toast(d.name+' said not now');renderGames()}
+    else if(o.a==='in'&&o.i&&gm.s)gmGuestInput(o.i,now);
+    else if(o.a==='end'){gm.ph='idle';toast(d.name+' left the game');renderGames()}
+  }else{
+    if(o.a==='st'&&o.st&&typeof o.st==='object'){
+      gm.s=o.st;gm.stRx=now;
+      if(gm.type==='quick'&&gm.s.stage==='go'&&gm.goSeenR!==gm.s.round){gm.goSeenR=gm.s.round;gm.goT=now;gm.myRt=null}
+      gm.ph=gm.s.done?'over':'play';renderGames();
+    }
+    else if(o.a==='cancel'&&gm.ph==='invited'){gm.ph='idle';renderGames()}
+    else if(o.a==='end'){gm.ph='idle';toast(d.name+' left the game');renderGames()}
+  }
+}
+/* ---- game rules (host only) */
+function gmInit(type,now){
+  if(type==='quick')return {sH:0,sG:0,round:1,stage:'wait',goAt:now+2000+rnd()*3000,goT:0,rtH:null,rtG:null,next:0,loser:'',lH:0,lG:0,buzzUntil:0,done:false,win:'',penUntil:0,msgH:'',msgG:''};
+  if(type==='potato')return {holder:rnd()<.5?'h':'g',since:now+3000,start:now+3000,boomAt:now+3000+15000+rnd()*25000,passes:0,stage:'count',lH:0,lG:0,done:false,win:'',penUntil:0,heat:0,cd:3};
+  return {stage:'ready',hH:0,hG:0,cdEnd:0,t0:0,lH:0,lG:0,done:false,win:'',penUntil:0,held:0,cd:0};
+}
+function gmFinish(s,loser,now,sec){s.done=true;s.win=loser==='h'?'g':loser==='g'?'h':'d';s.loser=loser;s.penUntil=now+sec*1000;gm.ph='over'}
+function gmQuickResolve(s,now){
+  let loser;
+  const a=s.rtH,b=s.rtG;
+  if(a===-1&&b===-1)loser='d';else if(a===-1)loser='h';else if(b===-1)loser='g';
+  else if(a==null&&b==null)loser='d';else if(a==null)loser='h';else if(b==null)loser='g';
+  else loser=a<=b?'g':'h';
+  s.loser=loser;
+  if(loser==='h')s.sG++;else if(loser==='g')s.sH++;
+  s.stage='res';s.buzzUntil=now+2500;s.next=now+3000;
+  if(s.sH>=3||s.sG>=3)gmFinish(s,s.sH>=3?'g':'h',now+3000,8);
+}
+function gmHostTap(now){
+  const s=gm.s;if(!s||s.done)return;
+  if(gm.type==='quick'){
+    if(s.stage==='wait'&&s.rtH==null){s.rtH=-1;gmQuickResolve(s,now)}
+    else if(s.stage==='go'&&s.rtH==null){s.rtH=Math.round(now-s.goT)}
+  }else if(gm.type==='potato'){
+    if(s.stage==='play'&&s.holder==='h'&&now-s.since>450){s.holder='g';s.since=now;s.passes++}
+  }
+  gm.tx=0;
+}
+function gmGuestInput(i,now){
+  const s=gm.s;if(!s||s.done)return;
+  if(gm.type==='quick'){
+    if(i.r===s.round&&s.rtG==null&&typeof i.rt==='number'){
+      if(i.rt===-1&&s.stage==='wait'){s.rtG=-1;gmQuickResolve(s,now)}
+      else if(i.rt>=0&&s.stage==='go')s.rtG=Math.min(5000,Math.round(i.rt));
+    }
+  }else if(gm.type==='potato'){
+    const p=+i.p||0;
+    if(p>gm.lastP){gm.lastP=p;if(s.stage==='play'&&s.holder==='g'&&now-s.since>450){s.holder='h';s.since=now;s.passes++}}
+  }else if(gm.type==='hold')s.hG=i.hold?1:0;
+}
+function gmStep(now){
+  const s=gm.s;if(!s)return;
+  if(gm.type==='quick'){
+    if(!s.done){
+      if(s.stage==='wait'&&now>=s.goAt){s.stage='go';s.goT=now;gm.tx=0}
+      else if(s.stage==='go'&&((s.rtH!=null&&s.rtG!=null)||now-s.goT>3000))gmQuickResolve(s,now);
+      else if(s.stage==='res'&&now>=s.next){Object.assign(s,{round:s.round+1,stage:'wait',goAt:now+1500+rnd()*3500,rtH:null,rtG:null,loser:''})}
+    }
+    const buzz=s.stage==='res'&&now<s.buzzUntil;
+    s.lH=s.done&&now>=s.buzzUntil?(s.loser==='h'&&now<s.penUntil?1:0):buzz&&s.loser==='h'?.85:0;
+    s.lG=s.done&&now>=s.buzzUntil?(s.loser==='g'&&now<s.penUntil?1:0):buzz&&s.loser==='g'?.85:0;
+  }else if(gm.type==='potato'){
+    if(!s.done){
+      if(s.stage==='count'){s.cd=Math.max(0,Math.ceil((s.start-now)/1000));if(now>=s.start){s.stage='play';s.since=now}}
+      else if(now>=s.boomAt){s.stage='boom';gmFinish(s,s.holder,now,8)}
+    }
+    s.heat=s.stage==='play'&&!s.done?clamp(.25+(now-s.since)/7000*.75):0;
+    s.lH=s.done?(s.loser==='h'&&now<s.penUntil?1:0):s.holder==='h'?s.heat:0;
+    s.lG=s.done?(s.loser==='g'&&now<s.penUntil?1:0):s.holder==='g'?s.heat:0;
+  }else{
+    s.hH=gm.down?1:0;
+    if(!s.done){
+      if(s.stage==='ready'&&s.hH&&s.hG){s.stage='count';s.cdEnd=now+3000}
+      else if(s.stage==='count'){if(!s.hH||!s.hG)s.stage='ready';else if(now>=s.cdEnd){s.stage='play';s.t0=now}s.cd=Math.max(0,Math.ceil((s.cdEnd-now)/1000))}
+      else if(s.stage==='play'){
+        s.held=(now-s.t0)/1000;
+        if(!s.hH||!s.hG)gmFinish(s,!s.hH&&!s.hG?'d':!s.hH?'h':'g',now,6);
+      }
+    }
+    const ramp=s.stage==='play'&&!s.done?clamp(.2+(now-s.t0)/45000*.8)*(.88+.12*Math.sin(now/180)):0;
+    s.lH=s.done?(s.loser==='h'&&now<s.penUntil?1:0):ramp;
+    s.lG=s.done?(s.loser==='g'&&now<s.penUntil?1:0):ramp;
+  }
+}
+/* ---- every tick */
+function gmTick(now){
+  if((gm.ph==='invited'||gm.ph==='inviting')&&now-gm.askT>30000){if(gm.ph==='inviting'){gmSend('cancel');toast('No answer. Try again when your partner is on the app.')}gm.ph='idle';renderGames()}
+  if(!gmActive())return;
+  if(gm.ph==='play'&&now-gm.rx>4500){gmAbort('Lost the connection to '+gmPeerName(),false);return}
+  if(gm.host){
+    gmStep(now);
+    if(now-gm.tx>120){gm.tx=now;const s=Object.assign({},gm.s);delete s.goAt;delete s.boomAt;lkSend({k:'gm',a:'st',g:gm.g,t:gm.type,st:s,name:myName()})}
+  }else if(now-gm.tx>120&&gm.ph==='play'){gm.tx=now;gm.inp.hold=gm.down?1:0;gmSend('in',{i:gm.inp})}
+  drawGame(now);
+}
+function gmLevel(now){
+  if(!gmActive()||!gm.s)return null;
+  if(gm.host)return gm.s.lH||0;
+  return now-gm.stRx<1500?(gm.s.lG||0):0;      // never hold a level if the host goes quiet
+}
+function gmTap(){
+  const now=performance.now();if(gm.ph!=='play'||!gm.s)return;
+  if(navigator.vibrate)try{navigator.vibrate(10)}catch(e){}
+  if(gm.host){gmHostTap(now);return}
+  const s=gm.s;
+  if(gm.type==='quick'){
+    if(gm.inp.r===s.round&&gm.inp.rt!=null)return;
+    if(s.stage==='wait'){gm.inp={...gm.inp,r:s.round,rt:-1}}
+    else if(s.stage==='go'&&gm.goSeenR===s.round){gm.myRt=Math.round(now-gm.goT);gm.inp={...gm.inp,r:s.round,rt:gm.myRt}}
+  }else if(gm.type==='potato')gm.inp.p=(gm.inp.p||0)+1;
+  gm.tx=0;
+}
+/* ---- game screen */
+const me2=()=>gm.host?'h':'g',them2=()=>gm.host?'g':'h';
+function drawGame(now){
+  if($('gmView').classList.contains('hide')||!gm.s)return;
+  const s=gm.s,M=me2(),T=them2(),nm=gmPeerName();
+  let big='',small='',btn='',cls='',bcls='',dis=gm.ph!=='play',score='';
+  if(gm.type==='quick'){
+    score=(M==='h'?s.sH:s.sG)+' : '+(M==='h'?s.sG:s.sH);
+    const myRt=M==='h'?s.rtH:s.rtG,thRt=M==='h'?s.rtG:s.rtH;
+    if(s.done){big=s.win===M?'You win the match!':nm+' wins the match';small=s.loser===M&&now<s.penUntil?'Full power for '+Math.ceil((s.penUntil-now)/1000)+' s…':'Rematch?'}
+    else if(s.stage==='wait'){big='Wait for it…';small='Round '+s.round+'. Don’t tap yet!';cls='cool';btn='wait…'}
+    else if(s.stage==='go'){big='NOW!';small='Tap!';cls='now';btn='TAP!';bcls='hot'}
+    else{
+      const f=x=>x===-1?'too early':x==null?'no tap':x+' ms';
+      big=s.loser===M?'You lost the round':s.loser===T?'You won the round!':'Nobody wins this one';
+      small='You: '+f(myRt)+' · '+nm+': '+f(thRt);btn='next round…';dis=true;
+    }
+  }else if(gm.type==='potato'){
+    const mine=s.holder===M;
+    if(s.done){big=s.loser===M?'💥 It blew up on you!':'💥 It blew up on '+nm+'!';small=s.loser===M&&now<s.penUntil?'Full power for '+Math.ceil((s.penUntil-now)/1000)+' s…':s.passes+' passes. Rematch?';cls='hot'}
+    else if(s.stage==='count'){big='Get ready… '+s.cd;small=mine?'You start with the potato':nm+' starts with the potato';dis=true;btn='…'}
+    else{big=mine?'🥔 You’ve got it!':nm+' has it';small=mine?'Your toy: '+Math.round(s.heat*100)+'% and rising. Throw it!':'Waiting for it to come back…';cls=mine?'hot':'cool';btn=mine?'THROW':'…';bcls=mine?'hot':'';dis=dis||!mine}
+    score=s.passes?s.passes+' passes':'';
+  }else{
+    if(s.done){big=s.win===M?'You held out longer!':s.win==='d'?'You both let go':nm+' held out longer';small=s.loser===M&&now<s.penUntil?'Full power for '+Math.ceil((s.penUntil-now)/1000)+' s…':'You lasted '+(s.held||0).toFixed(1)+' s. Rematch?'}
+    else if(s.stage==='ready'){const me=M==='h'?s.hH:s.hG,th=M==='h'?s.hG:s.hH;big=me&&!th?'Waiting for '+nm+' to hold…':!me?'Press and hold the button':'…';small=th?nm+' is holding':nm+' isn’t holding yet';btn='HOLD'}
+    else if(s.stage==='count'){big='Keep holding… '+s.cd;small='Don’t let go!';btn='HOLD'}
+    else{big=(s.held||0).toFixed(1)+' s';small='Toys at '+Math.round((s.lH||0)*100)+'%. First to let go loses.';btn='HOLD';cls='hot';bcls='hot'}
+    score='';
+  }
+  if($('gmBig').textContent!==big)$('gmBig').textContent=big;
+  if($('gmSmall').textContent!==small)$('gmSmall').textContent=small;
+  if($('gmScore').textContent!==score)$('gmScore').textContent=score;
+  $('gmStage').className=cls;
+  const b=$('gmBtn');if(b.textContent!==(btn||'—'))b.textContent=btn||'—';b.disabled=dis;b.classList.toggle('hot',bcls==='hot');b.classList.toggle('down',gm.down);
+}
+function renderGames(){
+  const p=partner(),busy=anyGame();
+  document.querySelectorAll('.gmGo').forEach(b=>b.disabled=!p||busy);
+  const ask=gm.ph==='invited'?'<div class="ask"><b>'+esc(gmPeerName())+'</b> challenges you to <b>'+esc(GAMES[gm.type]||'')+'</b>! <div class="row"><button class="btn pri" id="gmYes">Play</button><button class="btn" id="gmNo">Not now</button></div></div>':'';
+  setHtml('gmAsk',ask);
+  $('gmCancelRow').classList.toggle('hide',gm.ph!=='inviting');
+  if(gm.ph==='inviting')$('gmWait').textContent='Waiting for '+gmPeerName()+' to accept '+(GAMES[gm.type]||'')+'…';
+  if(gm.ph==='invited')$('togBadge').classList.remove('hide');
+  const show=gmActive();
+  $('gmView').classList.toggle('hide',!show);
+  if(show){document.body.style.overflow='hidden';$('gmTitle').textContent=(GAMES[gm.type]||'')+' · vs '+gmPeerName();$('gmAgain').classList.toggle('hide',gm.ph!=='over')}
+  else if(!tugActive())document.body.style.overflow='';
+}
+function initGames(){
+  $('tugCard').addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.gmGo');if(b&&!b.disabled)gmChallenge(b.dataset.game)});
+  $('gmAsk').onclick=e=>{if(e.target.id==='gmYes')gmAccept();else if(e.target.id==='gmNo'){gmSend('dec');gm.ph='idle';renderGames()}};
+  $('gmCancel').onclick=()=>{gmSend('cancel');gm.ph='idle';renderGames()};
+  const b=$('gmBtn');
+  b.addEventListener('pointerdown',e=>{e.preventDefault();try{b.setPointerCapture(e.pointerId)}catch(x){}gm.down=true;gmTap()});
+  const up=()=>{if(gm.down){gm.down=false;gm.tx=0}};
+  b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  $('gmLeave').onclick=()=>gmAbort('You left the game',false);
+  $('gmStop').onclick=emergencyStop;
+  $('gmAgain').onclick=()=>{const t=gm.type;gm.ph='idle';gmChallenge(t);if(gm.ph==='inviting')toast('Rematch sent')};
+  addEventListener('keydown',e=>{if(gmActive()&&['Enter','ArrowUp','KeyJ','KeyF'].includes(e.code)&&!e.repeat){e.preventDefault();gm.down=true;gmTap()}});
+  addEventListener('keyup',e=>{if(gmActive()&&['Enter','ArrowUp','KeyJ','KeyF'].includes(e.code)){gm.down=false;gm.tx=0}});
+}
+
 /* ------------------------------------------------------------------ main loop (worker timer avoids background-tab throttling) */
 const hist=new Array(240).fill(0);let shown=0,last=performance.now(),uiT=0;
 const tk=t=>myId+':'+t.key;           // shared key for one of my toys
@@ -1000,8 +1245,8 @@ function tick(){
   const now=performance.now(),dt=Math.min(.25,(now-last)/1000);last=now;
   sampleCapture();
   const myLvl=S.on?pipeline(dt,S,runtime,true):0;
-  const tl=tugLevel(now);
-  tugTick(now,dt);
+  tugTick(now,dt);gmTick(now);
+  const tl=tugActive()?tugLevel(now):gmLevel(now);
   const live=liveToys(),sy=synced();
   let maxOut=0,anySel=false;
   live.forEach(t=>{
@@ -1014,7 +1259,7 @@ function tick(){
   else shown=myLvl*(sy?Math.min(S.partnerCap,S.cap):S.cap);
   lkTick(now,maxOut);
   syncTick(now);
-  if(now-uiT>400){uiT=now;renderLink();renderBanner();renderTargets();renderToys();renderTug();renderPills()}
+  if(now-uiT>400){uiT=now;renderLink();renderBanner();renderTargets();renderToys();renderTug();renderGames();renderPills()}
   hist.push(shown);hist.shift();
   if(cap.stream){$('barA').style.width=cap.a*100+'%';$('barM').style.width=cap.m*100+'%'}
 }
@@ -1032,7 +1277,7 @@ function emergencyStop(){
   setOn(false);
   lk.devs.forEach(d=>d.on=false);
   if(lk.key)lkSend({k:'stop',name:myName()});
-  tugAbort('',false);
+  tugAbort('',false);gmAbort('',false);
   haltAll();
   status();toast('Stopped');
 }
@@ -1122,6 +1367,7 @@ function renderLink(){
 function renderBanner(){
   const parts=[];let warn=false;
   const live=liveToys(),p=partner();
+  if(gm.ph==='invited'){parts.push('<b>'+esc(gmPeerName())+' challenges you to '+esc(GAMES[gm.type]||'a game')+'!</b> <button class="btn pri" id="bnTug">See</button>');warn=true}
   if(tug.ph==='invited'){parts.push('<b>'+esc(tugPeerName())+' challenges you to tug of war!</b> <button class="btn pri" id="bnTug">See</button>');warn=true}
   if(synced()&&sync.last&&performance.now()-sync.last.t<20000)parts.push('<b>'+esc(sync.last.name)+'</b> '+esc(sync.last.what)+'.');
   if(S.on&&!tugActive()){
@@ -1133,7 +1379,7 @@ function renderBanner(){
   const h=parts.length?'<div class="banner'+(warn?' warn':'')+'">'+parts.join('<br>')+'</div>':'';
   setHtml('banner',h);
 }
-function status(){renderPills();renderTargets();renderToys();renderLink();renderBanner();renderTug()}
+function status(){renderPills();renderTargets();renderToys();renderLink();renderBanner();renderTug();renderGames()}
 
 /* ------------------------------------------------------------------ UI build */
 function slider(parent,obj,key,label,min,max,step,fmt){
@@ -1298,7 +1544,7 @@ $('preLoad').onclick=()=>{const p=presets()[$('preSel').value];if(p){const tg=S.
 $('preDel').onclick=()=>{const p=presets();delete p[$('preSel').value];try{localStorage.setItem('toyPresets',JSON.stringify(p))}catch(e){}fillPresets()};
 $('shareMode').value=S.share;
 $('shareMode').onchange=e=>{S.share=e.target.value;persist();toys.forEach(t=>{if(t.cfg)t.cfg.writeValue(new Uint8Array([SHARE_CODE[S.share]||0])).catch(()=>{})})};
-addEventListener('pagehide',()=>{toys.forEach(t=>t.send(0,true));if(tug.ph!=='idle')tugSend('end')});
+addEventListener('pagehide',()=>{toys.forEach(t=>t.send(0,true));if(tug.ph!=='idle')tugSend('end');if(gm.ph!=='idle')gmSend('end')});
 let wl=null;
 async function wakeOn(){
   try{if('wakeLock' in navigator&&$('wake').checked&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}
@@ -1347,6 +1593,7 @@ function initLink(){
 platformHelp();
 initLink();
 initTug();
+initGames();
 autoToys();
 status();
 requestAnimationFrame(drawMeter);
