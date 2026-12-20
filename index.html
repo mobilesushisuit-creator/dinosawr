@@ -7,6 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Dinosawr</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%220%200%2064%2064%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22dg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%22.6%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%237fd9fb%22/%3E%3Cstop%20offset%3D%22.6%22%20stop-color%3D%22%2327aee6%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231a86ba%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg%20fill%3D%22%23ffbf5e%22%3E%3Cpath%20d%3D%22M17%2030l2-7%205%205z%22/%3E%3Cpath%20d%3D%22M23%2025l3.5-7.5%204.5%206.5z%22/%3E%3Cpath%20d%3D%22M31%2023l4-7%203.5%207z%22/%3E%3C/g%3E%3Cpath%20d%3D%22M4%2041c5%202%2010%201%2014-2l3%207c-6%203-13%202-17-3-1-1-1-2%200-2z%22%20fill%3D%22%231a86ba%22/%3E%3Crect%20x%3D%2220%22%20y%3D%2245%22%20width%3D%227%22%20height%3D%2212%22%20rx%3D%223.5%22%20fill%3D%22%231a86ba%22/%3E%3Crect%20x%3D%2233%22%20y%3D%2245%22%20width%3D%227%22%20height%3D%2212%22%20rx%3D%223.5%22%20fill%3D%22%231a86ba%22/%3E%3Cellipse%20cx%3D%2229%22%20cy%3D%2238%22%20rx%3D%2215%22%20ry%3D%2213%22%20fill%3D%22url%28%23dg%29%22/%3E%3Cpath%20d%3D%22M36%2032c1-8%203-13%208-16l4%208c-3%202-4%206-4%2010z%22%20fill%3D%22url%28%23dg%29%22/%3E%3Crect%20x%3D%2238%22%20y%3D%229%22%20width%3D%2222%22%20height%3D%2216%22%20rx%3D%228%22%20fill%3D%22url%28%23dg%29%22/%3E%3Cellipse%20cx%3D%2228%22%20cy%3D%2243%22%20rx%3D%229%22%20ry%3D%226%22%20fill%3D%22%23d8f5ff%22%20opacity%3D%22.9%22/%3E%3Ccircle%20cx%3D%2249%22%20cy%3D%2215.5%22%20r%3D%223%22%20fill%3D%22%230a1a26%22/%3E%3Ccircle%20cx%3D%2250%22%20cy%3D%2214.5%22%20r%3D%221%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M52%2021c2%201%204.5%201%206-.5%22%20stroke%3D%22%230a1a26%22%20stroke-width%3D%221.5%22%20fill%3D%22none%22%20stroke-linecap%3D%22round%22/%3E%3Ccircle%20cx%3D%2245%22%20cy%3D%2220%22%20r%3D%222%22%20fill%3D%22%23ff8fa3%22%20opacity%3D%22.6%22/%3E%3Ccircle%20cx%3D%2257.5%22%20cy%3D%2213.5%22%20r%3D%22.9%22%20fill%3D%22%230a1a26%22%20opacity%3D%22.6%22/%3E%3C/svg%3E">
 <style>
 :root{--bg:#0a1a26;--panel:#10293a;--panel2:#17384e;--line:#2a5a7690;--ink:#eaf6fc;--mut:#8fb3c8;--ac:#27aee6;--ac2:#8fe0ff;--amber:#ffbf5e;--red:#e5384f;--green:#3fd68a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -56,9 +57,15 @@ canvas.ed{width:100%;height:150px;background:var(--panel2);border-radius:10px;to
 #pad{height:200px;background:linear-gradient(0deg,#17384e,#1a6a93);border-radius:12px;touch-action:none;position:relative;overflow:hidden}
 #padFill{position:absolute;left:0;right:0;bottom:0;background:var(--ac);opacity:.85;height:0}
 .bar{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));background:#08141df2;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);max-width:880px;margin:auto;z-index:6}
-.bar button{flex:1;border:0;border-radius:14px;padding:18px 8px;font:inherit;font-size:18px;font-weight:700;cursor:pointer}
-.go{background:var(--ac);color:#04202f}.go.live{background:var(--amber);color:#2e1c00}
-.stop{background:var(--red);color:#fff;flex:0 0 38%!important}
+.bar button{flex:1;border:1px solid transparent;border-radius:14px;padding:16px 8px;font:inherit;font-size:16.5px;font-weight:650;letter-spacing:.04em;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.go{background:#12384f;color:var(--ac2);border-color:#27aee666!important}
+.go:hover{background:#164560}
+.go.live{background:#2f2a1c;color:#ffd38f;border-color:#ffbf5e55!important}
+.stop{background:#3b1820;color:#ff9fac;border-color:#e5384f66!important;flex:0 0 36%!important}
+.stop:hover{background:#4a1d27}
+.bar button:active{transform:scale(.985)}
+.logo{display:flex;align-items:center;gap:8px}
+.logo svg{width:34px;height:34px;flex:none;filter:drop-shadow(0 2px 6px #27aee640)}
 #toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:var(--ink);color:#0a1a26;padding:8px 14px;border-radius:10px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:90%;text-align:center}
 #toast.on{opacity:1}
 .bars div{height:8px;border-radius:5px;background:var(--panel2);margin:4px 0 10px;overflow:hidden}
@@ -109,7 +116,7 @@ details>summary{margin-bottom:8px}
 <body>
 <div class="top">
   <header>
-    <h1>🦖 Dinosawr</h1>
+    <div class="logo"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="dg1" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#7fd9fb"/><stop offset=".6" stop-color="#27aee6"/><stop offset="1" stop-color="#1a86ba"/></linearGradient></defs><g fill="#ffbf5e"><path d="M17 30l2-7 5 5z"/><path d="M23 25l3.5-7.5 4.5 6.5z"/><path d="M31 23l4-7 3.5 7z"/></g><path d="M4 41c5 2 10 1 14-2l3 7c-6 3-13 2-17-3-1-1-1-2 0-2z" fill="#1a86ba"/><rect x="20" y="45" width="7" height="12" rx="3.5" fill="#1a86ba"/><rect x="33" y="45" width="7" height="12" rx="3.5" fill="#1a86ba"/><ellipse cx="29" cy="38" rx="15" ry="13" fill="url(#dg1)"/><path d="M36 32c1-8 3-13 8-16l4 8c-3 2-4 6-4 10z" fill="url(#dg1)"/><rect x="38" y="9" width="22" height="16" rx="8" fill="url(#dg1)"/><ellipse cx="28" cy="43" rx="9" ry="6" fill="#d8f5ff" opacity=".9"/><circle cx="49" cy="15.5" r="3" fill="#0a1a26"/><circle cx="50" cy="14.5" r="1" fill="#fff"/><path d="M52 21c2 1 4.5 1 6-.5" stroke="#0a1a26" stroke-width="1.5" fill="none" stroke-linecap="round"/><circle cx="45" cy="20" r="2" fill="#ff8fa3" opacity=".6"/><circle cx="57.5" cy="13.5" r=".9" fill="#0a1a26" opacity=".6"/></svg><h1>Dinosawr</h1></div>
     <div class="pills">
       <button class="pill" id="pToys">No toy</button>
       <button class="pill" id="pPart">Not paired</button>
@@ -423,7 +430,7 @@ function pipeline(dt,P,R,local){
   let x;
   if(P.mode==='manual')x=P.manual;
   else if(P.mode==='pattern')x=patternVal(R.t/8,P);
-  else if(P.mode==='reactive')x=local?reactVal():P.live;
+  else if(P.mode==='reactive')x=local?(cap.stream||!synced()?reactVal():sync.remoteLive):P.live;
   else{const d=M[P.mode]||M.sine;const st=R.st[P.mode]||(R.st[P.mode]={});x=d.fn(R.t/d.period,st,dt)}
   x=Math.pow(clamp(x),P.gamma);
   x=P.min+(P.max-P.min)*x;
@@ -648,7 +655,7 @@ class Relay{
 
 /* ---- link state */
 const lk={sess:b64u(rnd8(6)),secret:null,key:null,topic:'',relays:[],seq:0,seen:new Map(),devs:new Map(),paused:false,
-  lastHi:-1e9,hiSig:'',lastSet:0,setSig:'',sentOn:false,html:'',
+  lastHi:-1e9,hiSig:'',html:'',
   netChanged(){lk.lastHi=-1e9;status()}};
 const devOnline=d=>performance.now()-d.seen<12000;
 const onlineDevs=()=>[...lk.devs.values()].filter(devOnline);
@@ -705,45 +712,68 @@ function lkHandle(o){
   d.seen=now;
   if(typeof o.name==='string'&&o.name.trim())d.name=o.name.slice(0,24);
   if(!wasOnline){toast(d.name+' is online');lk.lastHi=-1e9}
-  if(o.k==='hi'){if(o.q)lk.lastHi=-1e9;d.toys=Math.max(0,Math.min(9,(+o.toys||0)|0));d.allow=!!o.allow;d.out=clamp(+o.out||0)}
-  else if(o.k==='set'){
-    const P=cleanP(o.P),on=!!o.on;
-    const sig=JSON.stringify([P.mode,P.speed,P.min,P.max,P.gamma,P.master,P.manual]);
-    if(on&&!d.on)d.R={t:0,y:0,fade:0,st:{}};
-    if(sig!==d.sig||on!==d.on){d.sig=sig;d.touchT=now}
-    d.P=P;d.on=on;d.setT=now;
+  if(o.k==='hi'){
+    if(o.q)lk.lastHi=-1e9;
+    d.toys=(Array.isArray(o.toys)?o.toys:[]).slice(0,6).filter(t=>t&&typeof t.k==='string').map(t=>({k:t.k.slice(0,60),n:String(t.n||'Toy').slice(0,24)}));
+    const was=d.allow;d.allow=!!o.allow;d.out=clamp(+o.out||0);
+    if(!wasOnline||d.allow!==was)sync.lastTx=0;
   }
+  else if(o.k==='sync')syncRecv(d,o);
   else if(o.k==='stop'){lk.devs.forEach(x=>x.on=false);setOn(false);haltAll();tugAbort(d.name+' pressed stop',true);toast(d.name+' pressed stop')}
   else if(o.k==='bye'){d.seen=0;d.on=false;tugAbort(d.name+' left',true)}
   else if(o.k==='tug')tugMsg(d,o);
   status();
 }
 function lkAllowed(){return lk.key&&$('lkAllow').checked&&!lk.paused}
-function myP(){return {mode:S.mode,speed:S.speed,min:S.min,max:S.max,gamma:S.gamma,smooth:S.smooth,master:S.master,
-  manual:+S.manual.toFixed(3),live:+(runtime.ry||0).toFixed(3),interp:S.interp,pattern:S.pattern}}
-function lkTick(now,out,sendCtl){
+function lkTick(now,out){
   if(!lk.key||!lkUp())return;
-  const hi={toys:liveToys().length,allow:lkAllowed()?1:0,name:myName()},hs=JSON.stringify(hi);
+  const hi={toys:liveToys().map(t=>({k:t.key,n:t.name})),allow:lkAllowed()?1:0,name:myName()},hs=JSON.stringify(hi);
   if(hs!==lk.hiSig||now-lk.lastHi>4000){lk.hiSig=hs;lk.lastHi=now;lkSend(Object.assign({k:'hi',out:+out.toFixed(2),q:onlineDevs().length?0:1},hi))}
-  if(sendCtl&&S.on){
-    const P=myP(),sig=JSON.stringify(P);
-    const live=S.mode==='manual'||S.mode==='reactive';
-    if((sig!==lk.setSig&&now-lk.lastSet>(live?110:150))||now-lk.lastSet>1500||!lk.sentOn){
-      lk.setSig=sig;lk.lastSet=now;lk.sentOn=true;lkSend({k:'set',on:1,P,name:myName()});
-    }
-  }else if(lk.sentOn){lk.sentOn=false;lk.lastSet=now;lkSend({k:'set',on:0,P:myP(),name:myName()})}
 }
-/* partner patterns that are running on this phone's toys */
-function lkSources(now,dt){
-  const src=[];
-  if(!lk.key)return src;
-  lk.devs.forEach(d=>{
-    if(!d.on||!d.P)return;
-    if(now-d.setT>6000){d.on=false;toast('Lost '+d.name+'’s signal, stopped their pattern');return}  // silence means stop
-    const lvl=pipeline(dt,d.P,d.R,false);
-    if(lkAllowed())src.push({id:'d:'+d.id,lvl,touch:d.touchT});
-  });
-  return src;
+
+/* ---- shared controls
+   While you're paired, both online and both allow control, the two phones share one set of controls:
+   mode, intensity, speed, range, pattern, Start/Pause and which toys play. Whoever changes something last wins,
+   and each phone plays the shared pattern on its own toys. */
+const SYNC_KEYS=['mode','speed','min','max','gamma','smooth','master','pattern','interp','manual'];
+const sync={ts:0,by:myId,sig:'',lastTx:0,dirty:false,remoteLive:0,last:null};
+const synced=()=>{const p=partner();return !!(lkAllowed()&&p&&p.allow)};
+function sharedState(){const o={};SYNC_KEYS.forEach(k=>o[k]=S[k]);o.on=S.on?1:0;o.tgt=S.tgt;return o}
+const sharedSig=()=>JSON.stringify(sharedState());
+function syncTick(now){
+  const sig=sharedSig();
+  if(!synced()){sync.sig=sig;return}
+  if(sig!==sync.sig){sync.sig=sig;sync.ts=Date.now();sync.by=myId;sync.dirty=true}
+  const live=S.mode==='reactive'&&cap.stream;
+  if((sync.dirty&&now-sync.lastTx>100)||now-sync.lastTx>3000||(live&&now-sync.lastTx>120)){
+    sync.dirty=false;sync.lastTx=now;
+    lkSend({k:'sync',st:sharedState(),ts:sync.ts,by:sync.by,live:live?+(runtime.ry||0).toFixed(3):undefined,name:myName()});
+  }
+}
+function syncRecv(d,o){
+  if(!synced()||!o.st)return;
+  if(typeof o.live==='number')sync.remoteLive=clamp(o.live);
+  const ts=+o.ts||0,by=String(o.by||'');
+  if(!(ts>sync.ts||(ts===sync.ts&&by>sync.by)))return;
+  const before=sharedState();
+  const P=cleanP(o.st);
+  SYNC_KEYS.forEach(k=>S[k]=P[k]);
+  if(o.st.tgt&&typeof o.st.tgt==='object'){const t={};for(const [k,v] of Object.entries(o.st.tgt).slice(0,40))if(typeof v==='boolean'&&k.length<80)t[k]=v;S.tgt=t}
+  const on=!!o.st.on;if(on!==S.on)setOn(on);
+  sync.ts=ts;sync.by=by;sync.sig=sharedSig();
+  // tell the user what their partner changed
+  if(sync.by!==myId&&ts>0){
+    let what='';
+    if(before.on!==(on?1:0))what=on?'started':'paused';
+    else if(before.mode!==S.mode)what='switched to '+(SPECIAL[S.mode]||M[S.mode].label).replace(/^[^A-Za-z]+/,'');
+    else if(before.master!==S.master)what='set intensity to '+pc(S.master);
+    else if(before.speed!==S.speed)what='set speed to '+S.speed.toFixed(2)+'×';
+    else if(JSON.stringify(before.tgt)!==JSON.stringify(S.tgt))what='changed which toys play';
+    else if(before.manual!==S.manual)what='';
+    else what='changed the settings';
+    if(what){sync.last={name:d.name,what,t:performance.now()};toast(d.name+' '+what)}
+  }
+  refreshControls();persist();
 }
 async function lkCreate(){
   if(!crypto.subtle){toast('Open the app from its https link to pair');return}
@@ -944,33 +974,25 @@ function initTug(){
 
 /* ------------------------------------------------------------------ main loop (worker timer avoids background-tab throttling) */
 const hist=new Array(240).fill(0);let shown=0,last=performance.now(),uiT=0;
-const drivers=new Map();   // toy key -> Set of source ids in control right now
+const tk=t=>myId+':'+t.key;           // shared key for one of my toys
 function tick(){
   const now=performance.now(),dt=Math.min(.25,(now-last)/1000);last=now;
   sampleCapture();
   const myLvl=S.on?pipeline(dt,S,runtime,true):0;
-  const psrc=lkSources(now,dt);
   const tl=tugLevel(now);
   tugTick(now,dt);
-  const live=liveToys();
-  let maxOut=0,anyMine=false;
-  if(tl!==null){
-    live.forEach(t=>{maxOut=Math.max(maxOut,emitToy(t,tl,S.partnerCap,0,tl>0));drivers.set(t.key,new Set(['tug']))});
-  }else{
-    live.forEach(t=>{
-      const src=[];
-      if(S.on&&isTgt(t.key)){src.push({id:'me',lvl:myLvl,touch:touch.t});anyMine=true}
-      psrc.forEach(s=>src.push(s));
-      const r=combine(src);drivers.set(t.key,r.ids);
-      maxOut=Math.max(maxOut,emitToy(t,r.lvl,r.remote?S.partnerCap:null,r.ageMs,src.length>0));
-    });
-  }
-  // what the meter shows
+  const live=liveToys(),sy=synced();
+  let maxOut=0,anySel=false;
+  live.forEach(t=>{
+    if(tl!==null){maxOut=Math.max(maxOut,emitToy(t,tl,S.partnerCap,0,tl>0));return}
+    const sel=S.on&&isTgt(tk(t));if(sel)anySel=true;
+    maxOut=Math.max(maxOut,emitToy(t,sel?myLvl:0,sy?S.partnerCap:null,touchAge(),sel));
+  });
   if(tl!==null)shown=tl*Math.min(S.partnerCap,S.cap);
-  else if(live.length&&(anyMine||!S.on))shown=maxOut;
-  else if(!live.length){const src=S.on?[{id:'me',lvl:myLvl,touch:touch.t}]:[];psrc.forEach(s=>src.push(s));const r=combine(src);shown=clamp(r.lvl)*S.cap}
-  else shown=myLvl*S.cap;
-  lkTick(now,maxOut,isTgt('partner')&&tl===null);
+  else if(anySel||(live.length&&!S.on))shown=maxOut;
+  else shown=myLvl*(sy?Math.min(S.partnerCap,S.cap):S.cap);
+  lkTick(now,maxOut);
+  syncTick(now);
   if(now-uiT>400){uiT=now;renderLink();renderBanner();renderTargets();renderToys();renderTug();renderPills()}
   hist.push(shown);hist.shift();
   if(cap.stream){$('barA').style.width=cap.a*100+'%';$('barM').style.width=cap.m*100+'%'}
@@ -1010,25 +1032,22 @@ function renderPills(){
   $('pLvl').textContent=Math.round(shown*100)+'%';
 }
 function renderTargets(){
-  const live=liveToys(),p=partner();let h='';
-  live.forEach(t=>{
-    const on=isTgt(t.key),ids=drivers.get(t.key)||new Set();
-    const who=[...ids].filter(x=>x.startsWith('d:')).map(x=>(lk.devs.get(x.slice(2))||{}).name).filter(Boolean);
-    h+='<button data-tgt="'+esc(t.key)+'" class="'+(on?'on':'')+'"><span class="ck2"></span><span>'+esc(t.name)+'<br><span class="sub">'
-      +(tugActive()?'tug of war':who.length?esc(who.join(', '))+' playing':'my toy · '+pc(t.out))+'</span></span></button>';
-  });
+  const live=liveToys(),p=partner(),sy=synced();let h='';
+  const chip=(key,name,sub,dis)=>'<button data-tgt="'+esc(key)+'" class="'+(isTgt(key)&&!dis?'on':'')+'"'+(dis?' disabled style="opacity:.55"':'')+'><span class="ck2"></span><span>'+esc(name)+'<br><span class="sub">'+esc(sub)+'</span></span></button>';
+  live.forEach(t=>{h+=chip(tk(t),live.length>1?t.name:'My toy',tugActive()?'tug of war':pc(t.out),false)});
   if(lk.key){
-    const on=isTgt('partner');
-    const sub=!p?'offline':!p.allow?'paused your control':!p.toys?'online, no toy yet':'online · '+pc(p.out);
-    h+='<button data-tgt="partner" class="'+(on?'on':'')+'"><span class="ck2"></span><span>'+esc(p?p.name+'’s toy':'Partner’s toy')+'<br><span class="sub">'+esc(sub)+'</span></span></button>';
+    const nm=p?p.name:'Partner';
+    if(p&&sy&&p.toys.length)p.toys.forEach(t=>{h+=chip(p.id+':'+t.k,p.toys.length>1?nm+'’s '+t.n:nm+'’s toy',p.out>.004?pc(p.out):'ready',false)});
+    else h+=chip('none',nm+'’s toy',!p?'offline':!p.allow?'paused sharing':!lkAllowed()?'you paused sharing':'no toy connected yet',true);
   }
   if(!live.length)h+='<button data-go="toys"><span>＋ Connect my toy</span></button>';
   if(!lk.key)h+='<button data-go="tog"><span>♥ Pair with partner</span></button>';
   setHtml('tgtList',h);
   let note='';
-  const sel=live.filter(t=>isTgt(t.key)).length+(lk.key&&isTgt('partner')&&p&&p.allow?1:0);
-  if(!live.length&&!lk.key)note='No toy yet, so this is a preview. Connect a toy or pair with your partner to make it real.';
-  else if(!sel)note='Nothing selected. Tap a toy above so Start has something to play on.';
+  const anySel=live.some(t=>isTgt(tk(t)))||(sy&&p.toys.some(t=>isTgt(p.id+':'+t.k)));
+  if(sy)note='🔗 In sync with '+p.name+'. Anything either of you change shows up on both phones.';
+  else if(!live.length&&!lk.key)note='No toy yet, so this is a preview. Connect a toy or pair with your partner to make it real.';
+  if(!anySel&&(live.length||sy))note=(note?note+' ':'')+'Tick a toy so Start has something to play on.';
   $('tgtNote').textContent=note;
 }
 function renderToys(){
@@ -1059,11 +1078,9 @@ function renderLink(){
   if(!on.length)h='<div class="item"><div class="hd"><span class="dot"></span><b>Partner offline</b></div><div class="note">'
     +(nUp?'Connects by itself as soon as they open the app. If they haven’t paired yet, tap “Share pairing link again”.':'Connecting…')+'</div></div>';
   on.forEach(d=>{
-    const mine=[...drivers.values()].some(s=>s.has('d:'+d.id));
     h+='<div class="item"><div class="hd"><span class="dot on"></span><b>'+esc(d.name)+'</b><span class="note">online</span></div><div class="note">'
-      +(d.toys?(d.toys>1?d.toys+' toys connected':'Their toy is connected')+(d.out>.004?', playing at '+Math.round(d.out*100)+'%':'')+'. ':'Their toy isn’t connected yet. ')
-      +(d.allow?'You can control it.':'They’ve paused your control.')
-      +(mine?' <b>'+esc(d.name)+' is playing on your toy'+(d.P?' ('+esc(SPECIAL[d.P.mode]||(M[d.P.mode]||{}).label||'')+')':'')+'.</b>':'')+'</div></div>';
+      +(d.toys.length?(d.toys.length>1?d.toys.length+' toys connected':'Their toy is connected')+(d.out>.004?', playing at '+Math.round(d.out*100)+'%':'')+'. ':'Their toy isn’t connected yet. ')
+      +(d.allow&&lkAllowed()?'<b>Controls are in sync.</b>':d.allow?'You’ve paused sharing.':'They’ve paused sharing.')+'</div></div>';
   });
   setHtml('lkPeers',h);
   $('lkResumeRow').classList.toggle('hide',!(lk.paused&&$('lkAllow').checked));
@@ -1072,14 +1089,13 @@ function renderLink(){
 function renderBanner(){
   const parts=[];let warn=false;
   const live=liveToys(),p=partner();
-  lk.devs.forEach(d=>{if([...drivers.values()].some(s=>s.has('d:'+d.id)))parts.push('<b>'+esc(d.name)+' is playing on your toy.</b>')});
   if(tug.ph==='invited'){parts.push('<b>'+esc(tugPeerName())+' challenges you to tug of war!</b> <button class="btn pri" id="bnTug">See</button>');warn=true}
+  if(synced()&&sync.last&&performance.now()-sync.last.t<20000)parts.push('<b>'+esc(sync.last.name)+'</b> '+esc(sync.last.what)+'.');
   if(S.on&&!tugActive()){
-    const reach=live.some(t=>isTgt(t.key))||(lk.key&&isTgt('partner')&&p&&p.allow&&p.toys);
-    if(lk.key&&isTgt('partner')&&!(p&&p.allow)&&!live.some(t=>isTgt(t.key))){parts.push('Your partner isn’t online'+(p?' or has paused your control':'')+', so this isn’t reaching any toy yet.');warn=true}
-    else if(!reach&&(live.length||lk.key)){parts.push('Start is on, but no toy is selected under “Play on”.');warn=true}
+    const anySel=live.some(t=>isTgt(tk(t)))||(synced()&&p.toys.some(t=>isTgt(p.id+':'+t.k)));
+    if(!anySel&&(live.length||lk.key)){parts.push('Start is on, but no toy is ticked under “Play on”.');warn=true}
   }
-  if(lk.paused&&lk.key){parts.push('Your partner’s control is paused. <button class="btn" id="bnResume">Resume</button>');warn=true}
+  if(lk.paused&&lk.key){parts.push('Sharing with your partner is paused because you pressed Stop. <button class="btn" id="bnResume">Resume</button>');warn=true}
   live.forEach(t=>{if(t.clients>1)parts.push(esc(t.name)+': '+t.clients+' phones on Bluetooth, '+(t.driving?'you’re in control.':'another phone is in control.'))});
   const h=parts.length?'<div class="banner'+(warn?' warn':'')+'">'+parts.join('<br>')+'</div>':'';
   setHtml('banner',h);
@@ -1093,7 +1109,15 @@ function slider(parent,obj,key,label,min,max,step,fmt){
   const i=d.children[1],o=d.children[2];i.value=obj[key];
   const show=()=>o.textContent=fmt?fmt(obj[key]):obj[key];show();
   i.addEventListener('input',()=>{obj[key]=+i.value;show();persist()});
+  SL.push({obj,key,i,show});
   parent.appendChild(d);return i;
+}
+const SL=[];
+function refreshControls(){
+  SL.forEach(x=>{if(document.activeElement!==x.i&&+x.i.value!==x.obj[x.key])x.i.value=x.obj[x.key];x.show()});
+  highlightMode();$('patInterp').checked=S.interp;
+  if(!pad.dr)$('padFill').style.height=S.manual*100+'%';
+  status();
 }
 const GROUPS=[['Steady',['constant']],
  ['Waves',['sine','triangle','breath','tidal','interfere','drift','sets','ripple']],
@@ -1118,6 +1142,7 @@ function highlightMode(){
   $('nowPlaying').textContent=SPECIAL[S.mode]||(M[S.mode]&&M[S.mode].label)||'';
 }
 function buildSliders(){
+  SL.length=0;
   const s=$('sliders');s.innerHTML='';const mb=$('masterBox');mb.innerHTML='';slider(mb,S,'master','Intensity',0,1,.01,pc);
   slider(s,S,'speed','Speed',.2,4,.05,v=>v.toFixed(2)+'×');
   slider(s,S,'min','Lowest level',0,1,.01,pc);
@@ -1178,7 +1203,7 @@ function drawMeter(){
   mctx.globalAlpha=1;mctx.beginPath();
   hist.forEach((v,i)=>{const x=i/(hist.length-1)*w,y=h-4-v*(h-10);i?mctx.lineTo(x,y):mctx.moveTo(x,y)});
   mctx.strokeStyle='#27aee6';mctx.lineWidth=2.5*dpr;mctx.stroke();
-  $('meterLbl').textContent=Math.round(shown*100)+'%'+(liveToys().length?'':lk.key&&isTgt('partner')&&partner()?' · on '+partner().name+'’s toy':' · preview');
+  $('meterLbl').textContent=Math.round(shown*100)+'%'+(liveToys().length?'':synced()?' · in sync with '+partner().name:' · preview');
   drawPattern();requestAnimationFrame(drawMeter);
 }
 
@@ -1222,7 +1247,7 @@ $('toyList').onclick=e=>{
 $('tgtList').onclick=e=>{
   const b=e.target.closest&&e.target.closest('button');if(!b)return;
   if(b.dataset.go){if(b.dataset.go==='toys'&&navigator.bluetooth)connectToy(false);else goTab(b.dataset.go);return}
-  const k=b.dataset.tgt;if(!k)return;S.tgt[k]=!isTgt(k);persist();status();
+  const k=b.dataset.tgt;if(!k||k==='none')return;S.tgt[k]=!isTgt(k);persist();status();
 };
 $('banner').onclick=e=>{if(e.target.id==='bnResume'){lk.paused=false;lk.lastHi=-1e9;status()}else if(e.target.id==='bnTug')goTab('tog')};
 $('capStart').onclick=capStart;$('micStart').onclick=micStart;$('capStop').onclick=capStop;
@@ -1240,7 +1265,7 @@ $('preLoad').onclick=()=>{const p=presets()[$('preSel').value];if(p){const tg=S.
 $('preDel').onclick=()=>{const p=presets();delete p[$('preSel').value];try{localStorage.setItem('toyPresets',JSON.stringify(p))}catch(e){}fillPresets()};
 $('shareMode').value=S.share;
 $('shareMode').onchange=e=>{S.share=e.target.value;persist();toys.forEach(t=>{if(t.cfg)t.cfg.writeValue(new Uint8Array([SHARE_CODE[S.share]||0])).catch(()=>{})})};
-addEventListener('pagehide',()=>{toys.forEach(t=>t.send(0,true));if(lk.sentOn){lk.sentOn=false;lkSend({k:'set',on:0,P:myP(),name:myName()})}if(tug.ph!=='idle')tugSend('end')});
+addEventListener('pagehide',()=>{toys.forEach(t=>t.send(0,true));if(tug.ph!=='idle')tugSend('end')});
 let wl=null;
 async function wakeOn(){
   try{if('wakeLock' in navigator&&$('wake').checked&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}
